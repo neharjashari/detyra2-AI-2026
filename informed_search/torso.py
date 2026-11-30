@@ -8,8 +8,8 @@ Explained in docs/04-torso.md.
 
 Sets of vertices are stored as Python ints used as bitsets: bit v is 1 when v
 is in the set, `a | b` is the union, `a & b` the intersection and
-`x.bit_count()` the size. On the hard graph this is about 100 times faster
-than Python sets.
+`x.bit_count()` the size. On the medium and hard graphs one evaluation is
+about 14 times faster than with Python sets.
 """
 
 from __future__ import annotations
