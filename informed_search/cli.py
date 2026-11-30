@@ -6,7 +6,7 @@ import argparse
 import sys
 from pathlib import Path
 
-from . import queens
+from . import queens, sat, seating
 
 ROOT = Path(__file__).resolve().parent.parent
 
@@ -70,6 +70,65 @@ def cmd_queens(args: argparse.Namespace) -> int:
     return 0
 
 
+# problem 2
+def cmd_seating(args: argparse.Namespace) -> int:
+    if args.instance:
+        inst = seating.parse(Path(args.instance).read_text(encoding="utf-8"))
+        name = args.instance
+    else:
+        inst = seating.generate_size(args.size, seed=args.instance_seed)
+        name = f"{args.size}, seed {args.instance_seed}"
+    enc = seating.encode(inst)
+    men = sum(1 for sex in inst.gender.values() if sex == "m")
+    print(
+        f"Uljet në dasmë ({name}): {len(inst.gender)} mysafirë ({men}m, {len(inst.gender) - men}f), "
+        f"{inst.tables} tavolina me {inst.seats} karrige, |m - f| <= {inst.max_difference} për tavolinë"
+    )
+    print(f"Çifte që s'ulen bashkë: {len(inst.apart)}, grupe që ulen bashkë: {len(inst.together)}")
+    print(f"\nFormula CNF: {enc.cnf.num_vars:,} variabla, {len(enc.cnf.clauses):,} klauzola")
+    for kind, count in sorted(enc.cnf.kinds.items()):
+        print(f"  {kind:<34} {count:>7,}")
+    if args.dimacs:
+        Path(args.dimacs).write_text(
+            sat.to_dimacs(enc.cnf, seating.dimacs_comments(inst, enc)), encoding="utf-8"
+        )
+        print(f"DIMACS u ruajt në {args.dimacs}")
+
+    solvers = ["gsat", "walksat"] if args.solver == "both" else [args.solver]
+    found = None
+    for solver in solvers:
+        if solver == "gsat":
+            res = sat.gsat(
+                enc.cnf,
+                max_flips=args.max_flips or 20_000,
+                max_tries=20,
+                seed=args.seed,
+                time_limit=args.time_limit,
+            )
+        else:
+            res = sat.walksat(
+                enc.cnf,
+                noise=args.noise,
+                max_flips=args.max_flips or 5_000_000,
+                seed=args.seed,
+                time_limit=args.time_limit,
+            )
+        print(
+            f"\n{solver.upper()}: {res.status}, rrotullime (flips) {res.flips:,}, provime {res.tries}, "
+            f"më së paku klauzola të pakënaqura {res.best_unsat}, koha {res.elapsed:.2f} s"
+        )
+        if res.assignment and found is None:
+            found = res
+    if found is None:
+        return 1
+    places = seating.decode(inst, enc, found.assignment)
+    print("\nUljet:")
+    print(seating.format_seating(inst, places))
+    problems = seating.violations(inst, places)
+    print("Kontrolli me rregullat origjinale:", "në rregull" if not problems else problems)
+    return 0 if not problems else 1
+
+
 def cmd_bench(args: argparse.Namespace) -> int:
     from . import experiments
 
@@ -101,6 +160,26 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--greedy", action="store_true", help="greedy best-first (f = h) në vend të A*")
     p.add_argument("--time-limit", type=float, default=60.0, help=limit_help)
     p.set_defaults(func=cmd_queens)
+
+    p = sub.add_parser("seating", help="Problemi 2: uljet në dasmë si SAT, me GSAT dhe WalkSAT")
+    p.add_argument(
+        "--size", choices=list(seating.SIZES), default="full", help="instanca e gjeneruar (default: full)"
+    )
+    p.add_argument("--instance", help="instancë nga skedari (formati i data/seating), në vend të --size")
+    p.add_argument("--instance-seed", type=int, default=1, help="seed i instancës së gjeneruar (default: 1)")
+    p.add_argument(
+        "--solver", choices=["gsat", "walksat", "both"], default="walksat", help="(default: walksat)"
+    )
+    p.add_argument(
+        "--noise", type=float, default=0.2, help="probabiliteti i hapit të rastit te WalkSAT (default: 0.2)"
+    )
+    p.add_argument(
+        "--max-flips", type=_positive, help="rrotullime për provim (default: 20 000 GSAT, 5 000 000 WalkSAT)"
+    )
+    p.add_argument("--seed", type=int, default=1, help="seed i zgjidhësit (default: 1)")
+    p.add_argument("--dimacs", help="ruaj formulën në këtë skedar DIMACS")
+    p.add_argument("--time-limit", type=float, default=60.0, help=limit_help)
+    p.set_defaults(func=cmd_seating)
 
     p = sub.add_parser("bench", help="ekzekuto eksperimentet -> results/")
     p.add_argument("--out", default=str(ROOT / "results"), help="dosja e tabelave (default: results)")

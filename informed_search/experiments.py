@@ -7,7 +7,7 @@ import time
 from datetime import date
 from pathlib import Path
 
-from . import queens
+from . import queens, sat, seating
 from .common import sci
 
 TIME_LIMIT = 60.0
@@ -215,9 +215,126 @@ def queens_report() -> str:
     return "\n".join(parts) + "\n"
 
 
+# problem 2
+
+SAT_TIME_LIMIT = 120.0
+
+
+def seating_report(out_dir: Path) -> str:
+    note = (
+        "Instancat gjenerohen me seed 1; çdo zgjidhës ekzekutohet me seed-et 1, 2, 3. Numri i rrotullimeve "
+        "(flips) është deterministik; kohët varen nga kompjuteri. "
+        f"Kufiri: {SAT_TIME_LIMIT:.0f} s për ekzekutim."
+    )
+    parts = [header("Rezultatet - Problemi 2: Uljet në dasmë si SAT", note)]
+    full = seating.generate_size("full")
+    enc = seating.encode(full)
+    (out_dir / "seating-instance.txt").write_text(seating.to_text(full), encoding="utf-8")
+    dimacs = sat.to_dimacs(enc.cnf, seating.dimacs_comments(full, enc))
+    (out_dir / "seating.cnf").write_text(dimacs, encoding="utf-8")
+    parts.append(
+        "Instanca e plotë është në [`seating-instance.txt`](seating-instance.txt) dhe formula në "
+        "[`seating.cnf`](seating.cnf) (DIMACS).\n"
+    )
+
+    parts.append("## 1. Madhësia e formulës për instancën e plotë (100 mysafirë, 10 x 10)\n")
+    rows = [[kind, f"{count:,}"] for kind, count in sorted(enc.cnf.kinds.items())]
+    rows.append(["gjithsej", f"{len(enc.cnf.clauses):,}"])
+    parts.append(table(["lloji i klauzolës", "klauzola"], rows))
+    land = seating.landscape(full, enc)
+    parts.append(
+        f"\nVariabla: {land['x_variables']:,} x(g, t) + {land['counter_variables']:,} variabla numëruese = "
+        f"{enc.cnf.num_vars:,}. Hapësira: 10^100 ulje të mundshme (çdo mysafir në çdo tavolinë), "
+        f"{land['all_assignments']} vlerësime të variablave.\n"
+    )
+
+    parts.append("## 2. GSAT dhe WalkSAT në instanca me madhësi të ndryshme\n")
+    parts.append(
+        "GSAT: min(5 x variablat, 20 000) rrotullime për provim, deri në 20 provime (vetëm 1 provim për "
+        "instancën e plotë, ku një rrotullim i GSAT kushton rreth 1 ms). "
+        "WalkSAT: një provim, zhurma p = 0.2, deri në 5 000 000 rrotullime.\n"
+    )
+    rows = []
+    for size, (tables, seats, *_rest) in seating.SIZES.items():
+        inst = seating.generate_size(size)
+        sized = seating.encode(inst)
+        for solver in ("gsat", "walksat"):
+            for seed in (1, 2, 3):
+                if solver == "gsat":
+                    flips = min(5 * sized.cnf.num_vars, 20_000)
+                    tries = 1 if size == "full" else 20
+                    res = sat.gsat(
+                        sized.cnf, max_flips=flips, max_tries=tries, seed=seed, time_limit=SAT_TIME_LIMIT
+                    )
+                else:
+                    res = sat.walksat(
+                        sized.cnf, noise=0.2, max_flips=5_000_000, seed=seed, time_limit=SAT_TIME_LIMIT
+                    )
+                ok = "-"
+                if res.assignment:
+                    problems = seating.violations(inst, seating.decode(inst, sized, res.assignment))
+                    ok = "jo" if problems else "po"
+                rows.append(
+                    [
+                        f"{size} ({len(inst.gender)} mysafirë, {tables} x {seats})",
+                        f"{sized.cnf.num_vars:,}",
+                        f"{len(sized.cnf.clauses):,}",
+                        solver.upper(),
+                        seed,
+                        res.status,
+                        f"{res.flips:,}",
+                        res.tries,
+                        res.best_unsat,
+                        ok,
+                        fmt_time(res.elapsed),
+                    ]
+                )
+    parts.append(
+        table(
+            [
+                "instanca",
+                "variabla",
+                "klauzola",
+                "zgjidhësi",
+                "seed",
+                "statusi",
+                "rrotullime",
+                "provime",
+                "min. të pakënaqura",
+                "ulje e vlefshme",
+                "koha (s)",
+            ],
+            rows,
+        )
+    )
+
+    parts.append("\n## 3. WalkSAT në instancën e plotë: zgjedhja e zhurmës p\n")
+    rows = []
+    for noise in (0.1, 0.2, 0.3, 0.5):
+        for seed in (1, 2, 3):
+            res = sat.walksat(enc.cnf, noise=noise, max_flips=3_000_000, seed=seed, time_limit=SAT_TIME_LIMIT)
+            rows.append([noise, seed, res.status, f"{res.flips:,}", res.best_unsat, fmt_time(res.elapsed)])
+    parts.append(table(["p", "seed", "statusi", "rrotullime", "min. të pakënaqura", "koha (s)"], rows))
+
+    parts.append("\n## 4. Uljet e gjetura nga WalkSAT (p = 0.2, seed 1)\n")
+    res = sat.walksat(enc.cnf, noise=0.2, max_flips=5_000_000, seed=1, time_limit=SAT_TIME_LIMIT)
+    if res.assignment:
+        places = seating.decode(full, enc, res.assignment)
+        problems = seating.violations(full, places)
+        parts.append(f"```text\n{seating.format_seating(full, places)}\n```\n")
+        parts.append(
+            "Kontrolli me rregullat origjinale: " + ("në rregull." if not problems else str(problems))
+        )
+    return "\n".join(parts) + "\n"
+
+
 JOBS = {
     "queens": ("01-blocked-queens.md", queens_report),
+    "seating": ("02-seating-sat.md", seating_report),
 }
+
+
+NEEDS_DIR = {"seating"}
 
 
 def run_all(out_dir: Path, only: str | None = None) -> None:
@@ -227,5 +344,6 @@ def run_all(out_dir: Path, only: str | None = None) -> None:
         if only and key != only:
             continue
         start = time.perf_counter()
-        (out_dir / name).write_text(job(), encoding="utf-8")
+        text = job(out_dir) if key in NEEDS_DIR else job()
+        (out_dir / name).write_text(text, encoding="utf-8")
         print(f"{name}: {time.perf_counter() - start:.1f} s")
