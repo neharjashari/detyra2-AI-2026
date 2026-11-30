@@ -23,6 +23,7 @@ CAGE_NAMES = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ"
 class Cage:
     cells: list[int]
     total: int
+    name: str = ""  # the letter used in the puzzle file
 
 
 @dataclass
@@ -94,7 +95,7 @@ def parse(text: str) -> Puzzle:
     for name, members in cells.items():
         if not _connected(members):
             raise ValueError(f"cage {name} is not connected")
-    return Puzzle([Cage(members, totals[name]) for name, members in cells.items()])
+    return Puzzle([Cage(members, totals[name], name) for name, members in cells.items()])
 
 
 def _connected(cells: list[int]) -> bool:
@@ -117,11 +118,15 @@ def _neighbours(cell: int) -> list[int]:
     ]
 
 
-def to_text(puzzle: Puzzle, name: str = "") -> str:
-    grid = [CAGE_NAMES[puzzle.cage_of[cell]] for cell in range(81)]
-    lines = [f"# {name}"] if name else []
+def cage_name(puzzle: Puzzle, index: int) -> str:
+    return puzzle.cages[index].name or CAGE_NAMES[index]
+
+
+def to_text(puzzle: Puzzle, title: str = "") -> str:
+    grid = [cage_name(puzzle, puzzle.cage_of[cell]) for cell in range(81)]
+    lines = [f"# {title}"] if title else []
     lines += ["".join(grid[r * 9 : r * 9 + 9]) for r in range(9)]
-    lines += [f"{CAGE_NAMES[i]} {cage.total}" for i, cage in enumerate(puzzle.cages)]
+    lines += [f"{cage_name(puzzle, i)} {cage.total}" for i, cage in enumerate(puzzle.cages)]
     return "\n".join(lines) + "\n"
 
 
@@ -141,7 +146,7 @@ def format_grid(puzzle: Puzzle, values: list[int] | None = None) -> str:
         cells = []
         for c in range(9):
             cell = r * 9 + c
-            cells.append(str(values[cell]) if values else CAGE_NAMES[puzzle.cage_of[cell]])
+            cells.append(str(values[cell]) if values else cage_name(puzzle, puzzle.cage_of[cell]))
         lines.append(" | ".join(" ".join(cells[i : i + 3]) for i in (0, 3, 6)))
     return "\n".join(lines)
 
