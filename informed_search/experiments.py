@@ -7,6 +7,7 @@ import time
 from datetime import date
 from pathlib import Path
 
+from . import killer_sudoku as killer
 from . import queens, sat, seating
 from .common import sci
 
@@ -328,9 +329,90 @@ def seating_report(out_dir: Path) -> str:
     return "\n".join(parts) + "\n"
 
 
+# problem 3
+
+KILLER_NODE_LIMIT = 2_000_000
+
+
+def killer_report() -> str:
+    note = (
+        "Numri i nyjeve (vlera të provuara) është deterministik; kohët varen nga kompjuteri. "
+        f"Kufiri: {KILLER_NODE_LIMIT:,} nyje për ekzekutim."
+    )
+    parts = [header("Rezultatet - Problemi 3: Killer Sudoku si CSP", note)]
+    methods = [
+        ("backtracking", False, False),
+        ("BT + forward checking", True, False),
+        ("BT + forward checking + MRV", True, True),
+    ]
+    rows = []
+    totals: dict[str, list] = {label: [] for label, _, _ in methods}
+    for level in killer.LEVELS:
+        for name, puzzle in killer.load_puzzles(level):
+            land = killer.landscape(puzzle)
+            for label, fc, mrv in methods:
+                res = killer.solve(puzzle, forward_checking=fc, mrv=mrv, node_limit=KILLER_NODE_LIMIT)
+                valid = "po" if res.solution and killer.is_solution(puzzle, res.solution) else "-"
+                rows.append(
+                    [
+                        name,
+                        land["cages"],
+                        land["largest_cage"],
+                        label,
+                        res.status,
+                        f"{res.nodes:,}",
+                        f"{res.backtracks:,}",
+                        valid,
+                        fmt_time(res.elapsed),
+                    ]
+                )
+                totals[label].append(res)
+    parts.append("## 1. Të gjitha enigmat me tri variantet e backtracking\n")
+    parts.append(
+        table(
+            [
+                "enigma",
+                "kafaze",
+                "kafazi më i madh",
+                "algoritmi",
+                "statusi",
+                "nyje",
+                "kthime mbrapa",
+                "zgjidhje e vlefshme",
+                "koha (s)",
+            ],
+            rows,
+        )
+    )
+    parts.append("\n## 2. Përmbledhje\n")
+    rows = []
+    for label, results in totals.items():
+        solved = [r for r in results if r.status == "solved"]
+        rows.append(
+            [
+                label,
+                f"{len(solved)}/{len(results)}",
+                f"{sum(r.nodes for r in solved):,}",
+                f"{max((r.nodes for r in solved), default=0):,}",
+                fmt_time(sum(r.elapsed for r in results)),
+            ]
+        )
+    parts.append(
+        table(["algoritmi", "të zgjidhura", "nyje (të zgjidhurat)", "nyje max", "koha gjithsej (s)"], rows)
+    )
+
+    parts.append("\n## 3. Shembull: enigma medium-1 dhe zgjidhja\n")
+    puzzle = dict(killer.load_puzzles("medium"))["medium-1"]
+    res = killer.solve(puzzle)
+    parts.append(f"```text\n{killer.format_grid(puzzle)}\n```\n")
+    parts.append(f"```text\n{killer.format_grid(puzzle, res.solution)}\n```")
+    return "\n".join(parts) + "\n"
+
+
 JOBS = {
     "queens": ("01-blocked-queens.md", queens_report),
     "seating": ("02-seating-sat.md", seating_report),
+    "killer": ("03-killer-sudoku.md", killer_report),
 }
 
 

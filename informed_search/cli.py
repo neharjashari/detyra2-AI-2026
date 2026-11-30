@@ -6,6 +6,7 @@ import argparse
 import sys
 from pathlib import Path
 
+from . import killer_sudoku as killer
 from . import queens, sat, seating
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -129,6 +130,51 @@ def cmd_seating(args: argparse.Namespace) -> int:
     return 0 if not problems else 1
 
 
+# problem 3
+KILLER_METHODS = {
+    "bt": ("backtracking", False, False),
+    "fc": ("backtracking + forward checking", True, False),
+    "fc-mrv": ("backtracking + forward checking + MRV", True, True),
+}
+
+
+def _killer_puzzle(value: str) -> str:
+    try:
+        killer.parse(Path(value).read_text(encoding="utf-8"))
+    except (OSError, ValueError) as exc:
+        raise argparse.ArgumentTypeError(f"enigma nuk u lexua: {exc}") from None
+    return value
+
+
+def cmd_killer(args: argparse.Namespace) -> int:
+    if args.puzzle:
+        puzzles = [(args.puzzle, killer.parse(Path(args.puzzle).read_text(encoding="utf-8")))]
+    else:
+        levels = killer.LEVELS if args.level == "all" else (args.level,)
+        puzzles = [(name, p) for level in levels for name, p in killer.load_puzzles(level)]
+    methods = list(KILLER_METHODS) if args.method == "all" else [args.method]
+    exit_code = 0
+    for name, puzzle in puzzles:
+        land = killer.landscape(puzzle)
+        print(f"\n=== {name}: {land['cages']} kafaze, më i madhi me {land['largest_cage']} qeliza ===")
+        print(killer.format_grid(puzzle))
+        solution = None
+        for key in methods:
+            label, fc, mrv = KILLER_METHODS[key]
+            res = killer.solve(puzzle, forward_checking=fc, mrv=mrv, node_limit=args.node_limit)
+            print(
+                f"  {label:<40} {res.status:>7}  nyje {res.nodes:>10,}  kthime mbrapa {res.backtracks:>10,}  "
+                f"koha {res.elapsed:.3f} s"
+            )
+            solution = solution or res.solution
+        if solution:
+            print(killer.format_grid(puzzle, solution))
+            print("Zgjidhje e vlefshme:", killer.is_solution(puzzle, solution))
+        else:
+            exit_code = 1
+    return exit_code
+
+
 def cmd_bench(args: argparse.Namespace) -> int:
     from . import experiments
 
@@ -180,6 +226,17 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--dimacs", help="ruaj formulën në këtë skedar DIMACS")
     p.add_argument("--time-limit", type=float, default=60.0, help=limit_help)
     p.set_defaults(func=cmd_seating)
+
+    p = sub.add_parser("killer", help="Problemi 3: Killer Sudoku si CSP")
+    p.add_argument("--level", choices=[*killer.LEVELS, "all"], default="all", help="niveli (default: all)")
+    p.add_argument("--puzzle", type=_killer_puzzle, help="enigmë nga skedari (formati i data/killer)")
+    p.add_argument(
+        "--method", choices=[*KILLER_METHODS, "all"], default="all", help="algoritmi (default: all)"
+    )
+    p.add_argument(
+        "--node-limit", type=_positive, default=2_000_000, help="kufiri i nyjeve (default: %(default)s)"
+    )
+    p.set_defaults(func=cmd_killer)
 
     p = sub.add_parser("bench", help="ekzekuto eksperimentet -> results/")
     p.add_argument("--out", default=str(ROOT / "results"), help="dosja e tabelave (default: results)")

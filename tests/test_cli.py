@@ -11,6 +11,8 @@ from informed_search.cli import main
         ["queens", "--instance", "csplib-block-10-40-2", "--seed", "2", "--greedy", "--heuristic", "h1"],
         ["seating", "--size", "small", "--solver", "both"],
         ["seating", "--size", "medium", "--noise", "0.3", "--seed", "2"],
+        ["killer", "--level", "easy"],
+        ["killer", "--level", "medium", "--method", "fc-mrv"],
     ],
 )
 def test_commands_succeed(argv, capsys):
