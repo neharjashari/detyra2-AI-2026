@@ -99,6 +99,7 @@ class SatResult:
     flips: int = 0
     tries: int = 0
     best_unsat: int = 0  # fewest unsatisfied clauses seen
+    sideways: int = 0  # GSAT steps whose best score was 0 (a move on a plateau)
     elapsed: float = 0.0
 
 
@@ -219,6 +220,7 @@ def gsat(
                     return _finish(result, timer)
                 best = max(score[1:])
                 var = rng.choice([v for v, s in enumerate(score) if s == best and v > 0])
+                result.sideways += best == 0
                 _flip_and_rescore(cnf, state, score, var)
                 result.flips += 1
                 timer.check(result.flips, every=500)
