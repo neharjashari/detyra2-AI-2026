@@ -1,3 +1,4 @@
+import itertools
 import random
 
 import pytest
@@ -49,9 +50,8 @@ def test_hypervolume_by_hand():
     points = [(0, 11), (1, 10), (2, 9), (3, 0)]
 
     assert torso.hypervolume(points, 12) == 114
-    assert (
-        torso.hypervolume(points + [(5, 5), (12, 0)], 12) == 114
-    )  # dominated and out-of-range points add nothing
+    # a dominated point and a point outside the reference box add nothing
+    assert torso.hypervolume(points + [(5, 5), (12, 0)], 12) == 114
 
 
 def test_keep_best_drops_the_smallest_share():
@@ -61,13 +61,27 @@ def test_keep_best_drops_the_smallest_share():
     assert torso.keep_best(points, 12, k=10) == points
 
 
-def test_submission_score_matches_the_search_score():
-    graph = torso.load("easy")
+def test_best_points_is_the_best_choice_of_k_points():
+    rng = random.Random(1)
+    for _ in range(200):
+        n, m, k = 30, rng.randint(1, 8), rng.randint(1, 4)
+        widths, thresholds = sorted(rng.sample(range(n), m)), sorted(rng.sample(range(n), m), reverse=True)
+        points = list(zip(widths, thresholds, strict=True))
+        best = max(
+            torso.hypervolume(list(subset), n)
+            for size in range(1, min(k, m) + 1)
+            for subset in itertools.combinations(points, size)
+        )
+        assert torso.hypervolume(torso.best_points(points, n, k), n) == best
+
+
+def test_submission_is_at_least_as_good_as_the_search_score():
+    graph = torso.load("medium")
     order = torso.min_degree_order(graph)
     vectors = torso.submission(graph, order)
 
-    assert len(vectors) <= torso.MAX_VECTORS
-    assert torso.evaluate_submission(graph, vectors) == torso.score(graph, order)
+    assert len(vectors) == torso.MAX_VECTORS
+    assert torso.evaluate_submission(graph, vectors) >= torso.score(graph, order)
     with pytest.raises(ValueError):
         torso.evaluate_submission(graph, vectors * 2)
 
@@ -86,14 +100,29 @@ def test_min_degree_is_optimal_on_the_example_tree():
     assert torso.front_of(torso.out_degrees(graph, torso.min_degree_order(graph))) == [(0, 9), (1, 0)]
 
 
-def test_order_crossover_gives_a_permutation_with_the_mothers_slice():
+def test_order_crossover_on_the_textbook_example():
+    # parents (1 2 3 | 4 5 6 7 | 8 9) and (4 5 2 | 1 8 7 6 | 9 3) give (2 1 8 4 5 6 7 9 3)
+    mother, father = [1, 2, 3, 4, 5, 6, 7, 8, 9], [4, 5, 2, 1, 8, 7, 6, 9, 3]
+
+    child = torso_search.order_crossover(mother, father, random.Random(1), cuts=(3, 7))
+
+    assert child == [2, 1, 8, 4, 5, 6, 7, 9, 3]
+
+
+def test_order_crossover_gives_a_permutation():
     rng = random.Random(4)
     mother, father = list(range(20)), list(range(19, -1, -1))
-    child = torso_search.order_crossover(mother, father, rng)
 
-    assert sorted(child) == mother
-    kept = [i for i in range(20) if child[i] == mother[i]]
-    assert kept == list(range(kept[0], kept[-1] + 1))  # one contiguous slice from the mother
+    assert sorted(torso_search.order_crossover(mother, father, rng)) == mother
+
+
+def test_a_move_always_changes_the_order_and_stays_in_the_window():
+    rng = random.Random(2)
+    order = list(range(12))
+    for _ in range(500):
+        neighbour, vertex = torso_search.random_move(order, rng)
+        assert neighbour != order
+        assert abs(neighbour.index(vertex) - order.index(vertex)) <= torso_search.WINDOW
 
 
 @pytest.mark.parametrize("key", list(torso_search.METHODS))
@@ -103,5 +132,5 @@ def test_methods_never_end_worse_than_the_start_and_respect_the_budget(key):
     run = torso_search.METHODS[key](graph, start, budget=60, seed=1)
 
     assert run.best_score >= run.start_score
-    assert run.evaluations <= 60
+    assert run.evaluations == 60
     assert run.best_score == torso.score(graph, run.best_order)

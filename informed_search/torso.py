@@ -1,15 +1,7 @@
 """Problem 4: Torso Decompositions (ESA SpOC-3), the model and the official evaluation.
 
-An answer is a decision vector x = [p_1, ..., p_n, t]: an elimination order of
-the vertices and a threshold t. The last n - t vertices form the torso. Both
-objectives are minimised: t and the torso width. A set of at most 20 vectors is
-scored by its hypervolume against the reference point (n, n).
+Sets of vertices are Python ints used as bitsets: bit v is 1 when v is in the set.
 Explained in docs/04-torso.md.
-
-Sets of vertices are stored as Python ints used as bitsets: bit v is 1 when v
-is in the set, `a | b` is the union, `a & b` the intersection and
-`x.bit_count()` the size. On the medium and hard graphs one evaluation is
-about 14 times faster than with Python sets.
 """
 
 from __future__ import annotations
@@ -135,11 +127,9 @@ def hypervolume(points: list[tuple[int, int]], n: int) -> int:
 
 
 def keep_best(points: list[tuple[int, int]], n: int, k: int = MAX_VECTORS) -> list[tuple[int, int]]:
-    """At most k points with a large hypervolume (greedy, not always the best k).
+    """At most k points of a staircase, chosen greedily: drop the point with the smallest own area.
 
-    Repeatedly drop the point whose own share of the area is the smallest. For a
-    point between its neighbours on the staircase that share is the rectangle
-    (next width - width) x (previous t - t).
+    The own area of a point is (next width - width) x (previous t - t).
     """
     staircase = sorted(points)
     while len(staircase) > k:
@@ -152,13 +142,42 @@ def keep_best(points: list[tuple[int, int]], n: int, k: int = MAX_VECTORS) -> li
     return staircase
 
 
+def best_points(points: list[tuple[int, int]], n: int, k: int = MAX_VECTORS) -> list[tuple[int, int]]:
+    """The k points of a staircase with the largest hypervolume, by dynamic programming (exact, O(k m^2)).
+
+    area[c][i] = largest area of c points taken from points[i:], with points[i] the first one.
+    """
+    staircase = sorted(points)
+    m = len(staircase)
+    if m <= k:
+        return staircase
+    area = [[0] * m for _ in range(k + 1)]
+    following = [[-1] * m for _ in range(k + 1)]
+    for i, (width, t) in enumerate(staircase):
+        area[1][i] = (n - width) * (n - t)
+    for c in range(2, k + 1):
+        for i in range(m - c, -1, -1):
+            width, t = staircase[i]
+            for j in range(i + 1, m - c + 2):
+                value = (staircase[j][0] - width) * (n - t) + area[c - 1][j]
+                if value > area[c][i]:
+                    area[c][i], following[c][i] = value, j
+    i = max(range(m - k + 1), key=lambda first: area[k][first])
+    chosen = []
+    for c in range(k, 0, -1):
+        chosen.append(staircase[i])
+        i = following[c][i]
+    return chosen
+
+
 def score(graph: Graph, order: list[int]) -> int:
     """Evaluation function of the search: hypervolume of the best 20 points of one order."""
     return hypervolume(keep_best(front_of(out_degrees(graph, order)), graph.n), graph.n)
 
 
 def submission(graph: Graph, order: list[int]) -> list[list[int]]:
-    points = keep_best(front_of(out_degrees(graph, order)), graph.n)
+    # for the final answer the exact choice of the 20 points; the search uses the faster greedy one
+    points = best_points(front_of(out_degrees(graph, order)), graph.n)
     return [list(order) + [t] for _, t in points]
 
 
