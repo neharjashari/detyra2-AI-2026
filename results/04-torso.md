@@ -1,7 +1,7 @@
 # Rezultatet - Problemi 4: Torso Decompositions me kërkim lokal
 
 Gjeneruar me `python -m informed_search bench` më 2026-11-30 (Python 3.13.18, Linux x86_64).
-Buxheti i çdo metode është një numër i fiksuar vlerësimesh, me seed-e fikse, prandaj hipervëllimet janë deterministike; kohët varen nga kompjuteri. Pikët zyrtare të ESA janë -hipervëllimi.
+Buxheti i çdo metode është një numër i fiksuar vlerësimesh, me seed-e fikse, prandaj hipervëllimet janë deterministike; kohët varen nga kompjuteri. Rezultati zyrtar i ESA është -hipervëllimi.
 
 ## 1. Instancat
 
@@ -37,35 +37,37 @@ Buxheti i çdo metode është një numër i fiksuar vlerësimesh, me seed-e fiks
 
 | grafi | metoda | seed | fillimi (min-degree) | pas popullatës fillestare | më i miri | fitimi | vlerësime | pranuar / gjenerata | koha (s) |
 |---|---|---|---|---|---|---|---|---|---|
-| easy | hill climbing | 1 | 1,814,518 | 1,814,518 | 1,814,524 | +6 | 2,000 | 1,988 | 9.199 |
-| easy | hill climbing | 2 | 1,814,518 | 1,814,518 | 1,814,520 | +2 | 2,000 | 1,969 | 8.545 |
-| easy | hill climbing | 3 | 1,814,518 | 1,814,518 | 1,814,523 | +5 | 2,000 | 1,979 | 8.810 |
-| easy | simulated annealing | 1 | 1,814,518 | 1,814,518 | 1,814,524 | +6 | 2,000 | 1,966 | 8.489 |
-| easy | simulated annealing | 2 | 1,814,518 | 1,814,518 | 1,814,520 | +2 | 2,000 | 1,953 | 8.882 |
-| easy | simulated annealing | 3 | 1,814,518 | 1,814,518 | 1,814,523 | +5 | 2,000 | 1,959 | 8.954 |
-| easy | tabu search | 1 | 1,814,518 | 1,814,518 | 1,814,527 | +9 | 1,991 | 199 | 8.286 |
-| easy | tabu search | 2 | 1,814,518 | 1,814,518 | 1,814,526 | +8 | 1,991 | 199 | 9.226 |
-| easy | tabu search | 3 | 1,814,518 | 1,814,518 | 1,814,525 | +7 | 1,991 | 199 | 8.126 |
-| easy | genetic algorithm | 1 | 1,814,518 | 1,814,518 | 1,814,520 | +2 | 1,999 | 221 | 9.451 |
-| easy | genetic algorithm | 2 | 1,814,518 | 1,814,518 | 1,814,520 | +2 | 1,999 | 221 | 9.969 |
-| easy | genetic algorithm | 3 | 1,814,518 | 1,814,518 | 1,814,520 | +2 | 1,999 | 221 | 9.629 |
-| medium | hill climbing | 1 | 1,597,238 | 1,597,238 | 1,597,238 | +0 | 400 | 397 | 15.2 |
-| medium | hill climbing | 2 | 1,597,238 | 1,597,238 | 1,597,238 | +0 | 400 | 397 | 16.0 |
-| medium | simulated annealing | 1 | 1,597,238 | 1,597,238 | 1,597,238 | +0 | 400 | 377 | 15.5 |
-| medium | simulated annealing | 2 | 1,597,238 | 1,597,238 | 1,597,238 | +0 | 400 | 377 | 15.0 |
-| medium | tabu search | 1 | 1,597,238 | 1,597,238 | 1,597,238 | +0 | 391 | 39 | 15.1 |
-| medium | tabu search | 2 | 1,597,238 | 1,597,238 | 1,597,238 | +0 | 391 | 39 | 14.4 |
-| medium | genetic algorithm | 1 | 1,597,238 | 1,615,366 | 1,615,366 | +18,128 | 397 | 43 | 16.9 |
-| medium | genetic algorithm | 2 | 1,597,238 | 1,608,540 | 1,608,540 | +11,302 | 397 | 43 | 16.1 |
-| hard | hill climbing | 1 | 4,793,046 | 4,793,046 | 4,793,046 | +0 | 100 | 99 | 14.5 |
-| hard | simulated annealing | 1 | 4,793,046 | 4,793,046 | 4,793,046 | +0 | 100 | 79 | 14.4 |
-| hard | tabu search | 1 | 4,793,046 | 4,793,046 | 4,793,046 | +0 | 91 | 9 | 13.5 |
-| hard | genetic algorithm | 1 | 4,793,046 | 4,793,046 | 4,793,046 | +0 | 100 | 10 | 20.4 |
+| easy | hill climbing | 1 | 1,814,518 | 1,814,518 | 1,814,523 | +5 | 2,000 | 1,989 | 8.176 |
+| easy | hill climbing | 2 | 1,814,518 | 1,814,518 | 1,814,520 | +2 | 2,000 | 1,969 | 9.386 |
+| easy | hill climbing | 3 | 1,814,518 | 1,814,518 | 1,814,523 | +5 | 2,000 | 1,979 | 8.734 |
+| easy | simulated annealing | 1 | 1,814,518 | 1,814,518 | 1,814,523 | +5 | 2,000 | 1,967 | 7.731 |
+| easy | simulated annealing | 2 | 1,814,518 | 1,814,518 | 1,814,519 | +1 | 2,000 | 1,953 | 7.669 |
+| easy | simulated annealing | 3 | 1,814,518 | 1,814,518 | 1,814,523 | +5 | 2,000 | 1,959 | 7.691 |
+| easy | tabu search | 1 | 1,814,518 | 1,814,518 | 1,814,527 | +9 | 2,000 | 200 | 7.759 |
+| easy | tabu search | 2 | 1,814,518 | 1,814,518 | 1,814,526 | +8 | 2,000 | 200 | 7.986 |
+| easy | tabu search | 3 | 1,814,518 | 1,814,518 | 1,814,525 | +7 | 2,000 | 200 | 8.313 |
+| easy | genetic algorithm | 1 | 1,814,518 | 1,814,518 | 1,814,520 | +2 | 2,000 | 222 | 9.450 |
+| easy | genetic algorithm | 2 | 1,814,518 | 1,814,518 | 1,814,520 | +2 | 2,000 | 222 | 9.325 |
+| easy | genetic algorithm | 3 | 1,814,518 | 1,814,518 | 1,814,520 | +2 | 2,000 | 222 | 9.219 |
+| medium | hill climbing | 1 | 1,597,238 | 1,597,238 | 1,597,238 | +0 | 400 | 397 | 13.8 |
+| medium | hill climbing | 2 | 1,597,238 | 1,597,238 | 1,597,238 | +0 | 400 | 397 | 14.0 |
+| medium | simulated annealing | 1 | 1,597,238 | 1,597,238 | 1,597,238 | +0 | 400 | 377 | 13.5 |
+| medium | simulated annealing | 2 | 1,597,238 | 1,597,238 | 1,597,238 | +0 | 400 | 377 | 13.5 |
+| medium | tabu search | 1 | 1,597,238 | 1,597,238 | 1,597,238 | +0 | 400 | 40 | 13.9 |
+| medium | tabu search | 2 | 1,597,238 | 1,597,238 | 1,597,238 | +0 | 400 | 40 | 13.7 |
+| medium | genetic algorithm | 1 | 1,597,238 | 1,615,366 | 1,615,366 | +18,128 | 400 | 44 | 16.5 |
+| medium | genetic algorithm | 2 | 1,597,238 | 1,608,540 | 1,608,540 | +11,302 | 400 | 44 | 17.1 |
+| hard | hill climbing | 1 | 4,793,046 | 4,793,046 | 4,793,046 | +0 | 100 | 99 | 13.9 |
+| hard | simulated annealing | 1 | 4,793,046 | 4,793,046 | 4,793,046 | +0 | 100 | 79 | 13.6 |
+| hard | tabu search | 1 | 4,793,046 | 4,793,046 | 4,793,046 | +0 | 100 | 10 | 14.4 |
+| hard | genetic algorithm | 1 | 4,793,046 | 4,793,046 | 4,793,046 | +0 | 100 | 10 | 28.1 |
 
-## 5. Dorëzimi më i mirë për çdo graf (pikët zyrtare)
+## 5. Dorëzimi më i mirë për çdo graf (rezultati zyrtar = -HV)
 
-| grafi | metoda | vektorë | pikët zyrtare | pikat e para (gjerësia, t) |
-|---|---|---|---|---|
-| easy | tabu search | 20 | -1,814,527 | (1,1355) (2,1354) (3,1353) (4,1352) ... |
-| medium | genetic algorithm | 20 | -1,615,366 | (15,1383) (31,1367) (47,1351) (63,1335) ... |
-| hard | hill climbing | 20 | -4,793,046 | (31,2394) (63,2362) (95,2330) (127,2298) ... |
+Gjatë kërkimit 20 pikat zgjidhen me metodën lakmuese; për dorëzimin final zgjidhen me programim dinamik (zgjedhja e saktë e 20 pikave nga e njëjta renditje).
+
+| grafi | renditja nga | 20 pika lakmuese | vektorë | 20 pika të sakta (dorëzimi) | pikat e para (gjerësia, t) |
+|---|---|---|---|---|---|
+| easy | tabu search | -1,814,527 | 20 | -1,814,527 | (0,1356) (1,1355) (2,1354) (3,1353) ... |
+| medium | genetic algorithm | -1,615,366 | 20 | -1,615,495 | (12,1386) (25,1373) (38,1360) (51,1347) ... |
+| hard | min-degree (asnjë metodë s'e përmirësoi) | -4,793,046 | 20 | -4,793,652 | (24,2401) (49,2376) (74,2351) (99,2326) ... |

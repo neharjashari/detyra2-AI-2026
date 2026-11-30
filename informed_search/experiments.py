@@ -81,7 +81,7 @@ def queens_report() -> str:
                 "instanca",
                 "tabela",
                 "të bllokuara",
-                "N mbretëresha kudo",
+                "N qeliza të lira C(N²-b, N)",
                 "një për rresht",
                 "veprime për gjendje",
             ],
