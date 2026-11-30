@@ -1,4 +1,4 @@
-# Detyra 2: Kërkimi i informuar, CSP dhe SAT (Inteligjenca Artificiale 2026/27)
+# Detyra 2: Kërkimi i informuar, CSP, SAT dhe kërkimi lokal (Inteligjenca Artificiale 2026/27)
 
 **Lënda:** Inteligjenca Artificiale · Master, Inxhinieri Kompjuterike dhe Softuerike ·
 FIEK, Universiteti i Prishtinës
@@ -11,15 +11,15 @@ FIEK, Universiteti i Prishtinës
 Implementim në Python i katër problemeve të detyrës, secili me metodat e temave përkatëse të kursit
 (temat 4-6: kërkimi i informuar, kërkimi lokal, CSP). Çdo dokument fillon me një përmbledhje të
 shkurtër dhe një shembull të vogël, pastaj jep modelin, reprezentimin (variablat, domenet,
-kufizimet), funksionin objektiv, landscape, algoritmin me pseudokod, kompleksitetin, rezultatet,
+kufizimet), funksionin objektiv, landscape-in, algoritmin me pseudokod, kompleksitetin, rezultatet,
 ekzekutimin dhe përfundimet.
 
 | # | Problemi | Tema e kursit | Algoritmet | Rezultati kryesor | Dokumentimi |
 |---|---|---|---|---|---|
-| 1 | Blocked N-Queens | 4. Kërkimi i informuar | A* me 4 heuristika, greedy best-first për krahasim | `h1`-`h3` mbivlerësojnë (A* jep 1-2 lëvizje mbi optimumin); propozuam `h4`, të vërtetuar të pranueshme: A* me të është gjithmonë optimal | [docs/01-blocked-queens.md](docs/01-blocked-queens.md) |
-| 2 | Uljet në dasmë (100 mysafirë, 10 tavolina) | 6. CSP → SAT | formula CNF (DIMACS), GSAT, WalkSAT | 16 780 variabla, 40 110 klauzola; WalkSAT gjen uljen në ≈ 5 s, GSAT ngec që në 20 mysafirë | [docs/02-seating-sat.md](docs/02-seating-sat.md) |
+| 1 | Blocked N-Queens | 4. Kërkimi i informuar | A* me 4 heuristika, greedy best-first për krahasim | `h1`-`h3` mbivlerësojnë (A* jep 1-2 lëvizje mbi optimumin); propozuam `h4` dhe vërtetuam që është e pranueshme: A* me të është gjithmonë optimal | [docs/01-blocked-queens.md](docs/01-blocked-queens.md) |
+| 2 | Uljet në dasmë (100 mysafirë, 10 tavolina) | 6. CSP → SAT | formula CNF (DIMACS), GSAT, WalkSAT | 16 780 variabla, 40 110 klauzola; WalkSAT gjen uljen në ≈ 5 s, GSAT (me buxhetin tonë) nuk e zgjidh as instancën me 20 mysafirë | [docs/02-seating-sat.md](docs/02-seating-sat.md) |
 | 3 | Killer Sudoku | 6. CSP | backtracking, + forward checking, + MRV | 8 enigma (easy-expert); backtracking zgjidh 4/8, me forward checking 8/8 me 1-2 rende madhësie më pak nyje | [docs/03-killer-sudoku.md](docs/03-killer-sudoku.md) |
-| 4 | Torso Decompositions (ESA SpOC-3) | 5. Kërkimi lokal | min-degree + hill climbing, simulated annealing, tabu search, algoritëm gjenetik | vlerësimi zyrtar i ESA në 3 grafet zyrtare; min-degree bën pjesën më të madhe, kërkimi lokal fiton pak sepse landscape është i rrafshët | [docs/04-torso.md](docs/04-torso.md) |
+| 4 | Torso Decompositions (ESA SpOC-3) | 5. Kërkimi lokal | min-degree + hill climbing, simulated annealing, tabu search, algoritëm gjenetik | vlerësimi zyrtar i ESA në 3 grafet zyrtare; min-degree bën pjesën më të madhe, kërkimi lokal fiton pak sepse landscape-i është i rrafshët | [docs/04-torso.md](docs/04-torso.md) |
 
 ## Struktura
 
@@ -85,8 +85,9 @@ python -m pytest
 ruff check informed_search tests && ruff format --check informed_search tests
 ```
 
-Eksperimentet përdorin seed-e fikse dhe kufij në numër nyjesh, rrotullimesh ose vlerësimesh, prandaj
-numrat në tabela (nyje, kosto, hipervëllime) janë të njëjtë në çdo kompjuter; vetëm kohët ndryshojnë.
+Eksperimentet përdorin seed-e fikse dhe kufij në numër nyjesh, përmbysjesh (flips) ose vlerësimesh,
+jo në kohë, prandaj numrat në tabela (nyje, kosto, hipervëllime) janë të njëjtë në çdo kompjuter;
+vetëm kohët ndryshojnë.
 
 ## Të dhënat
 
@@ -99,9 +100,9 @@ numrat në tabela (nyje, kosto, hipervëllime) janë të njëjtë në çdo kompj
 
 ## Literatura
 
-* S. Russell, P. Norvig, *Artificial Intelligence: A Modern Approach*, botimi 3 (kap. 3-4: A*,
+* S. Russell, P. Norvig, *Artificial Intelligence: A Modern Approach*, botimi i 3-të (kap. 3-4: A*,
   heuristikat, kërkimi lokal; kap. 6: CSP, backtracking, forward checking, MRV; kap. 7: SAT, WalkSAT).
-* Z. Michalewicz, D. B. Fogel, *How to Solve It: Modern Heuristics*, botimi 2 (SA, tabu search,
+* Z. Michalewicz, D. B. Fogel, *How to Solve It: Modern Heuristics*, botimi i 2-të (SA, tabu search,
   algoritmet evolutive, order crossover).
 * N. Musliu, *Problem Solving and Artificial Intelligence*, sllajdet e TU Wien (kërkimi i informuar,
   simulated annealing, tabu search); MIT 6.034, shënimet për CSP.

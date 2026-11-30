@@ -53,8 +53,9 @@ Nga e njëjta renditje marrim pikat për çdo `t` me një skanim nga e djathta (
 `1·1 + 1·2 + 1·6 + 7·10 = 79`.
 
 ![Hipervëllimi i pikave të renditjes së ESA ndaj (10, 10)](img/torso-hypervolume.svg)
- Renditja min-degree e këtij grafi (një pemë) nuk krijon asnjë brinjë
-të re dhe jep `(0, 9)`, `(1, 0)`, pra hipervëllimin `1·1 + 9·10 = 91`, që këtu është optimumi.
+
+Renditja min-degree e këtij grafi (një pemë) nuk krijon asnjë brinjë të re dhe jep `(0, 9)`,
+`(1, 0)`, pra hipervëllimin `1·1 + 9·10 = 91`, që këtu është optimumi.
 
 ## 1. Modelimi (sipas përshkrimit zyrtar)
 
@@ -69,7 +70,7 @@ të re dhe jep `(0, 9)`, `(1, 0)`, pra hipervëllimin `1·1 + 9·10 = 91`, që k
 * **Objektivat** (të dy minimizohen): `t` dhe gjerësia.
 * **Kufiri:** nëse në ndonjë hap (edhe para `t`) shkalla kalon 500, vektori vlerësohet sikur të
   kishte gjerësinë 501.
-* **Pikët:** deri në 20 vektorë; pikët zyrtare janë `−HV`, ku `HV` është hipervëllimi i pikave
+* **Rezultati (score):** deri në 20 vektorë; rezultati zyrtar është `−HV`, ku `HV` është hipervëllimi i pikave
   `(gjerësia, t)` ndaj pikës referuese `(n, n)`. Më i madh `HV` = më mirë.
 
 Instancat zyrtare (nga [esa/SpOC3](https://github.com/esa/SpOC3), shih
@@ -95,8 +96,9 @@ Prandaj kërkimi lokal punon vetëm me renditjen; `t` zgjidhet në fund.
 
 **Bashkësitë si bitset.** Fqinjët e çdo kulmi ruhen si një numër i plotë i Python, ku biti `v` është
 1 kur `v` është fqinj. Bashkimi i dy bashkësive është `a | b`, prerja `a & b`, madhësia
-`x.bit_count()`. Në grafin hard një vlerësim kushton rreth 0.15 s në vend të rreth 2.1 s me `set` të
-Python (në medium 0.03 s në vend të 0.45 s), prandaj ky është i vetmi modul ku i përdorim.
+`x.bit_count()`. Një bashkim i tërë bëhet me një operacion të vetëm mbi numrin, në vend të një cikli
+mbi elementet e një `set`; kjo e bën vlerësimin disa herë më të shpejtë në grafet medium dhe hard,
+prandaj ky është i vetmi modul ku i përdorim.
 
 ## 3. Funksioni i vlerësimit
 
@@ -109,18 +111,24 @@ Python (në medium 0.03 s në vend të 0.45 s), prandaj ky është i vetmi modul
   HV(P) = Σ_i (w_{i+1} − w_i) · (n − t_i),      me w_{k+1} = n
   ```
 
-  (`hypervolume()`); pikët e ESA janë `−HV(P)` (`evaluate_submission()`).
-* **Zgjedhja e 20 pikave** (`keep_best()`): një renditje mund të japë qindra pika (500 në grafin
-  hard). Heqim me radhë pikën me pjesën më të vogël vetjake të sipërfaqes,
-  `(w_{i+1} − w_i) · (t_{i−1} − t_i)`, derisa mbeten 20. Është zgjedhje lakmuese (jo gjithmonë 20
-  më të mirat), por e thjeshtë dhe e shpejtë.
-* **Funksioni i vlerësimit të kërkimit:** `score(π) = HV(20 pikat më të mira të π)`. Kjo është
-  pikërisht pikëzimi zyrtar i dorëzimit me 20 vektorë që ndajnë renditjen `π`.
+  (`hypervolume()`); rezultati zyrtar i ESA është `−HV(P)` (`evaluate_submission()`).
+* **Zgjedhja e 20 pikave:** një renditje mund të japë qindra pika (500 në grafin hard), por lejohen
+  vetëm 20 vektorë. E bëjmë në dy mënyra:
+  * gjatë kërkimit, **lakmuese** (`keep_best()`): heqim me radhë pikën me pjesën më të vogël vetjake
+    të sipërfaqes, `(w_{i+1} − w_i) · (t_{i−1} − t_i)`, derisa mbeten 20. E shpejtë, por jo gjithmonë
+    20 më të mirat;
+  * për dorëzimin final, **e saktë** (`best_points()`), me programim dinamik: `A[c][i]` = sipërfaqja
+    më e madhe me `c` pika të zgjedhura nga pika `i` e tutje, ku `i` është e para;
+    `A[c][i] = max_j (w_j − w_i)(n − t_i) + A[c−1][j]`. Kushton `O(20 · m²)`, rreth 0.2 s në hard,
+    prandaj nuk e përdorim në çdo vlerësim.
+* **Funksioni i vlerësimit të kërkimit:** `score(π) = HV(20 pikat lakmuese të π)`. Kjo është rezultati
+  zyrtar i dorëzimit me ato 20 vektorë që ndajnë renditjen `π`; dorëzimi final me zgjedhjen e saktë
+  është po aq i mirë ose më i mirë.
 
 Kontrolli i saktësisë: testet rillogaritin shembullin e ESA (`(2, 6)`) dhe hipervëllimin e §0 me
 dorë. Përveç kësaj, gjatë punës vlerësimin tonë e krahasuam (me një skript jashtë repository-t) me
-`esa_eval.py` te [adrianymeri/SpOC3](https://github.com/adrianymeri/SpOC3), një port i kodit të
-vlerësimit të ESA: fitness dhe hipervëllimi u përputhën në të gjitha rastet e provuara (renditje
+`esa_eval.py` te [adrianymeri/SpOC3](https://github.com/adrianymeri/SpOC3), një përshtatje (port) e
+kodit të vlerësimit të ESA: fitness dhe hipervëllimi u përputhën në të gjitha rastet e provuara (renditje
 min-degree dhe të rastit në të katër grafet; 200 bashkësi pikash të rastit në example, easy dhe medium).
 
 ## 4. Landscape
@@ -129,23 +137,23 @@ min-degree dhe të rastit në të katër grafet; 200 bashkësi pikash të rastit
 * **Renditjet e rastit janë shumë të këqija:** në medium dhe hard ato e kalojnë kufirin 500 (shkalla
   arrin 915 dhe 1 353), kështu që mbetet vetëm pika `(501, 0)`. Kjo është arsyeja pse zgjidhja
   fillestare duhet të ndërtohet me kujdes.
-* **Rreth zgjidhjes min-degree landscape është i rrafshët.** Nga 200 fqinjë të rastit (§5), në easy
+* **Rreth zgjidhjes min-degree landscape-i është i rrafshët.** Nga 200 fqinjë të rastit (§5), në easy
   199 kanë të njëjtin vlerësim, në medium 199 dhe në hard të 200. Arsyeja: vlerësimi varet vetëm
-  nga disa pozicione (ato që përcaktojnë pikat e shkallëve), ndërsa shumica e lëvizjeve ndryshojnë
-  vetëm shkallët nën maksimum.
+  nga disa pozicione (ato që përcaktojnë pikat e frontit Pareto), ndërsa shumica e lëvizjeve
+  ndryshojnë vetëm shkallët `deg[i]` që nuk janë maksimale.
 
 ## 5. Zgjidhja fillestare, fqinjësia dhe metaheuristikat
 
 **Zgjidhja fillestare: min-degree** (`min_degree_order()`), heuristikë lakmuese klasike për
-eliminim: në çdo hap eliminohet kulmi me më pak fqinjë të mbetur (me brinjët e reja), barazimet me
-numrin më të vogël të kulmit. Për algoritmin gjenetik barazimet zgjidhen rastësisht, që popullata të
+eliminim: në çdo hap eliminohet kulmi me më pak fqinjë të mbetur (me brinjët e reja); në barazim
+zgjidhet kulmi me numrin më të vogël. Për algoritmin gjenetik barazimet zgjidhen rastësisht, që popullata të
 jetë e larmishme.
 
-**Fqinjësia** (`random_move()`): merr kulmin në një pozicion të rastit `i` dhe vendose në një
-pozicion `j` me `1 ≤ |i − j| ≤ 10`. Lëvizjet e vogla e ruajnë strukturën e renditjes së mirë.
+**Fqinjësia** (`random_move()`): merret kulmi në një pozicion të rastit `i` dhe vendoset në një
+pozicion `j ≠ i` me `|i − j| ≤ 10`. Lëvizjet e vogla e ruajnë strukturën e renditjes së mirë.
 
 **Buxheti:** çdo metodë merr të njëjtin numër vlerësimesh (`score()`): 2 000 në easy, 400 në medium,
-100 në hard (një vlerësim kushton rreth 0.004 s, 0.04 s, 0.15 s).
+100 në hard (një vlerësim kushton rreth 0.004 s, 0.035 s, 0.14 s).
 
 ```text
 HILL CLIMBING:                                   # stokastik, pranon edhe të barabartët
@@ -180,17 +188,20 @@ ALGORITËM GJENETIK:                              # Holland; Michalewicz & Fogel
         popullata ← fëmijët
 ```
 
-Parametrat: te SA `T0` zgjidhet që një përkeqësim mesatar (nga 20 fqinjë fillestarë) të pranohet
-me probabilitet 0.5, dhe `T` bie gjeometrikisht deri në `T0 / 1000` në fund të buxhetit. Te tabu
+Parametrat: te SA `T0` zgjidhet që një përkeqësim mesatar (nga 20 fqinjë fillestarë, që numërohen
+në buxhet) të pranohet me probabilitet 0.5, dhe `T` bie gjeometrikisht deri në `T0 / 1000` në fund
+të buxhetit. Kur asnjë nga 20 fqinjët nuk është më i keq (kështu ndodh në easy dhe në medium), `T0` merret për një përkeqësim
+prej 1, pra SA pranon vetëm përkeqësime shumë të vogla dhe sillet pothuajse si hill climbing. Te tabu
 search 10 kandidatë për iteracion dhe tabu tenure 7. Te GA popullata 10, turne me 2, mutacion 0.5.
-**Order crossover** (OX) kopjon një segment të rastit të nënës dhe i plotëson vendet e tjera me
-kulmet e tjera sipas renditjes së babait, që fëmija të mbetet permutacion.
+**Order crossover** (OX, Davis 1985) kopjon një segment të rastit `i..j−1` të nënës; vendet e tjera,
+duke filluar nga `j` dhe duke u kthyer në fillim, i plotëson me kulmet e tjera sipas renditjes së
+babait (lexuar edhe ajo nga `j`), që fëmija të mbetet permutacion.
 
 ## 6. Kompleksiteti
 
 * **Një vlerësim:** skanimi i renditjes; për çdo kulm `u` me `d` fqinjë të mëvonshëm bëhen `d`
   bashkime bitset-esh, pra `O(Σ deg[i])` operacione mbi bashkësi me `n` bite. Me shkallë deri në
-  500 kjo është faza e shtrenjtë (0.15 s në hard).
+  500 kjo është faza e shtrenjtë (rreth 0.14 s në hard).
 * **Zgjedhja e 20 pikave:** `O(m²)` për `m` pika (`m ≤ 501`).
 * **Min-degree:** `n` hapa, secili me një kërkim të minimumit `O(n)` dhe përditësimin e fqinjëve.
 * **Metaheuristikat:** `O(buxheti · kostoja e vlerësimit)`; memoria `O(n)` për renditjen
@@ -199,7 +210,7 @@ kulmet e tjera sipas renditjes së babait, që fëmija të mbetet permutacion.
 ## 7. Rezultatet
 
 Nga `python -m informed_search bench`; tabelat e plota janë në
-[`results/04-torso.md`](../results/04-torso.md). Pikët zyrtare janë `−HV`.
+[`results/04-torso.md`](../results/04-torso.md). Rezultati zyrtar është `−HV`.
 
 Zgjidhja fillestare:
 
@@ -212,32 +223,43 @@ Zgjidhja fillestare:
 | hard | e rastit | 1 353 (> 500) | 1 | 4 670 050 |
 | hard | min-degree | 499 | 500 | 4 793 046 |
 
-Metaheuristikat nga min-degree (fitimi në HV; easy 3 seed-e, medium 2, hard 1):
+Metaheuristikat nga min-degree, me të njëjtin buxhet (fitimi në HV; easy 3 seed-e, medium 2, hard 1):
 
 | Grafi (buxheti) | Hill climbing | Simulated annealing | Tabu search | Algoritëm gjenetik |
 |---|---|---|---|---|
-| easy (2 000) | +6, +2, +5 | +6, +2, +5 | **+9, +8, +7** | +2, +2, +2 |
+| easy (2 000) | +5, +2, +5 | +5, +1, +5 | **+9, +8, +7** | +2, +2, +2 |
 | medium (400) | 0, 0 | 0, 0 | 0, 0 | **+18 128, +11 302** |
 | hard (100) | 0 | 0 | 0 | 0 |
 
-Dorëzimet më të mira: easy `−1 814 527` (tabu search), medium `−1 615 366` (algoritmi gjenetik),
-hard `−4 793 046` (zgjidhja min-degree).
+Dorëzimet më të mira (20 pikat e zgjedhura saktë nga renditja më e mirë):
+
+| Grafi | Renditja nga | Me 20 pikat lakmuese | Dorëzimi (20 pika të sakta) |
+|---|---|---|---|
+| easy | tabu search | −1 814 527 | **−1 814 527** |
+| medium | algoritmi gjenetik | −1 615 366 | **−1 615 495** |
+| hard | min-degree (asnjë metodë s'e përmirësoi) | −4 793 046 | **−4 793 652** |
 
 Vërejtje:
 
 * **Ndërtimi bën pjesën më të madhe të punës.** Min-degree jep menjëherë një zgjidhje brenda kufirit
-  500 dhe me HV shumë më të madh se një renditje e rastit. Për krahasim, rezultatet më të mira të
-  njohura janë rreth `−1 829 919` (easy), `−1 745 122` (medium) dhe `−5 493 062` (hard)
-  (sipas tabelës "best known" te [adrianymeri/SpOC3](https://github.com/adrianymeri/SpOC3)); ato
-  arrihen me metoda shumë më të shtrenjta.
-* **Fitimet e kërkimit lokal janë të vogla**, sepse landscape rreth min-degree është i rrafshët (§4):
+  500. Kundrejt një renditjeje të rastit HV rritet 7% në easy, 27% në medium dhe 3% në hard; në
+  medium dhe hard renditja e rastit as nuk e respekton kufirin dhe merr vetëm pikën `(501, 0)`.
+  Për krahasim, rezultatet më të mira të njohura janë rreth `−1 829 919` (easy), `−1 745 122`
+  (medium) dhe `−5 493 062` (hard) (sipas tabelës "best known" te
+  [adrianymeri/SpOC3](https://github.com/adrianymeri/SpOC3)); ato arrihen me metoda shumë më të
+  shtrenjta.
+* **Fitimet e kërkimit lokal janë të vogla**, sepse landscape-i rreth min-degree është i rrafshët (§4):
   pothuajse çdo fqinj ka të njëjtin vlerësim. Në easy tabu search fiton pak më shumë se të tjerët,
   sepse në çdo iteracion shikon 10 fqinjë dhe lëviz edhe kur s'ka përmirësim; hill climbing dhe SA
-  pranojnë pothuajse çdo lëvizje (të barabartat), pra ecin rastësisht nëpër pllajë.
+  pranojnë pothuajse çdo lëvizje (të barabartat), pra ecin rastësisht nëpër pllajë, dhe SA sillet
+  pothuajse si hill climbing (§5).
 * **Fitimi i GA në medium vjen nga popullata fillestare, jo nga evolucioni:** kolona
   "pas popullatës fillestare" te rezultatet tregon që zgjidhja më e mirë u gjet ndër 9 renditjet
   min-degree me barazime të rastit. Kjo tregon se ndryshime të vogla në ndërtim (si zgjidhen
   barazimet) kanë më shumë efekt se lëvizjet lokale.
+* **Zgjedhja e saktë e 20 pikave** i shton dorëzimit +129 në medium dhe +606 në hard, më shumë se
+  çdo metaheuristikë në hard; në easy renditja ka vetëm 21 pika dhe zgjedhja lakmuese është tashmë
+  optimale.
 * Në hard 100 vlerësime janë shumë pak dhe asnjë metodë nuk e përmirëson min-degree.
 
 ## 8. Ekzekutimi
@@ -250,8 +272,8 @@ python -m informed_search torso --instance hard --method tabu --evaluations 200
 python -m informed_search torso --instance easy --submission easy.json   # dorëzim në formatin e ESA
 ```
 
-Skedari i `--submission` ka formatin e ESA (`decisionVector`, `problem`, `challenge`) dhe pikët e
-tij rillogariten me `evaluate_submission()` para se të shtypen.
+Skedari i `--submission` ka formatin e ESA (`decisionVector`, `problem`, `challenge`) dhe rezultati i
+tij rillogaritet me `evaluate_submission()` para se të shtypen.
 
 ## 9. Përfundime
 
@@ -260,6 +282,6 @@ tij rillogariten me `evaluate_submission()` para se të shtypen.
 * Zgjidhja fillestare ka rëndësi vendimtare: renditjet e rastit as nuk e respektojnë kufirin në
   grafet medium dhe hard, ndërsa min-degree jep menjëherë një zgjidhje të mirë.
 * Me fqinjësi të vogla dhe buxhete të arsyeshme në Python, katër metaheuristikat e përmirësojnë pak
-  ose aspak min-degree, sepse landscape rreth saj është pothuajse krejt i rrafshët. Përmirësimet e
+  ose aspak min-degree, sepse landscape-i rreth saj është pothuajse krejt i rrafshët. Përmirësimet e
   mëdha do të kërkonin ndryshime më të mëdha të renditjes (p.sh. ndërtim i ri i një pjese të saj),
   që dalin jashtë metodave të kursit.

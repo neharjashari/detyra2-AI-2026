@@ -68,11 +68,13 @@ një rresht `shkronja shuma` për çdo kafaz. `#` fillon koment. P.sh. fillimi i
 llerrbFFn
 seeBBbgnn
 ...
-l 9
 e 22
+...
+l 9
 ```
 
-Kështu mund të shtohet çdo enigmë nga sudoku.com: jepini çdo kafazi një shkronjë (`a-z`, `A-Z`),
+Kështu mund të shtohet çdo enigmë nga sudoku.com: jepini çdo kafazi një shkronjë (`a-z`, `A-Z`; nëse
+nuk mjaftojnë, edhe shifra ose simbole si `!`, `$`, `%`, por jo `#`),
 shkruani rrjetën me shkronja dhe shumat, ruajeni si `data/killer/<niveli>-<n>.txt` (ose ekzekutojeni
 me `--puzzle skedari.txt`) dhe rinisni `bench`.
 
@@ -128,8 +130,8 @@ Tri variantet:
    shifra në domen (barazimet: qeliza me numër më të vogël). Kështu gabimet zbulohen sa më herët.
 
 Forward checking është forma më e thjeshtë e propagimit të kufizimeve: shikon vetëm kufizimet e
-variablës së sapo caktuar. Propagim më i fortë (p.sh. AC-3) dhe min-conflicts (opsional në kërkesë)
-nuk janë përdorur, sepse forward checking me MRV i zgjidh të gjitha enigmat brenda një sekonde.
+variablës së sapo caktuar. Propagim më i fortë (p.sh. AC-3) dhe min-conflicts nuk janë përdorur,
+sepse forward checking me MRV i zgjidh të gjitha enigmat brenda një sekonde.
 
 **Gjeneratori i enigmave** (`generate()`): një rrjetë e plotë e rastit (backtracking me rend të
 rastit të shifrave), pastaj kafaze që rriten nga qeliza të rastit deri në një madhësi të zgjedhur
@@ -175,18 +177,18 @@ kufiri është 2 000 000 nyje.
 
 | Algoritmi | Të zgjidhura | Nyje në enigmat e zgjidhura | Koha gjithsej (s) |
 |---|---|---|---|
-| backtracking | 4/8 | 2 681 100 | 12.4 |
-| BT + forward checking | 8/8 | 282 993 | 1.9 |
-| BT + forward checking + MRV | 8/8 | 164 628 | 1.7 |
+| backtracking | 4/8 | 2 681 100 | 11.7 |
+| BT + forward checking | 8/8 | 282 993 | 1.7 |
+| BT + forward checking + MRV | 8/8 | 164 628 | 1.6 |
 
 Vërejtje:
 
-* Backtracking-u i thjeshtë mbaron vetëm në 4 nga 8 enigmat: pa forward checking, një gabim në
+* Backtracking-u i thjeshtë i zgjidh brenda kufirit vetëm 4 nga 8 enigmat: pa forward checking, një gabim në
   shumën e kafazit zbulohet vetëm kur kafazi mbushet, shpesh shumë nivele më vonë.
 * Forward checking i zgjidh të gjitha dhe zvogëlon nyjet 28 deri në 276 herë aty ku backtracking-u
   mbaron.
 * MRV zakonisht ndihmon edhe më shumë (`hard-1`: 142 280 → 5 526), por jo gjithmonë: te `hard-2` dhe
-  `expert-1` rendi i rreshtave ishte më me fat. MRV është heuristikë, jo garanci.
+  `expert-1` rendi i rreshtave doli më i favorshëm. MRV është heuristikë, jo garanci.
 * Niveli (madhësia e kafazeve) e parashikon vetëm përafërsisht vështirësinë: `expert-2` kërkon më
   pak nyje se `medium-2`.
 

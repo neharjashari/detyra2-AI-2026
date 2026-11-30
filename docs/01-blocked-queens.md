@@ -18,7 +18,7 @@ tri heuristikat, pastaj nga ajo që tregojnë rezultatet nxjerrim heuristikën e
 ## 0. Përmbledhje e shkurtër
 
 Në një tabelë `N × N` disa qeliza janë të bllokuara. Duhet të vendosim `N` mbretëresha në qeliza të
-lira ashtu që asnjë çift të mos sulmohet (rresht, kolonë, diagonale).
+lira në mënyrë që asnjë çift të mos sulmohet (rresht, kolonë, diagonale).
 
 Ne e shohim problemin si **riparim të një tabele**: fillojmë me një mbretëreshë në çdo rresht (në
 një qelizë të lirë, edhe nëse sulmohen) dhe në çdo hap **lëvizim një mbretëreshë brenda rreshtit të
@@ -27,8 +27,8 @@ sulme. Heuristika `h(s)` vlerëson sa lëvizje duhen ende.
 
 * Tri heuristikat e para (çifte që sulmohen, mbretëresha të sulmuara, teprica e linjave) e gjejnë
   zgjidhjen shpejt, por **mbivlerësojnë**, prandaj A* ndonjëherë kthen më shumë lëvizje se optimumi.
-* Nga kjo propozojmë **`h4` = teprica maksimale**: e vërtetuar e pranueshme (admissible), A* me të
-  gjen gjithmonë optimumin, por zgjeron më shumë nyje.
+* Nga kjo propozojmë **`h4` = teprica maksimale**, për të cilën vërtetojmë se është e pranueshme
+  (admissible): A* me të gjen gjithmonë optimumin, por zgjeron më shumë nyje.
 
 **Shembull i vogël** (instanca e faqes së problemit, `N = 4`, të bllokuara `(1,1)`, `(2,2)`, `(4,3)`;
 `#` = e bllokuar, `Q` = mbretëreshë). Fillojmë me mbretëreshën në qelizën e parë të lirë të çdo
@@ -103,9 +103,11 @@ f(s) = Σ k(k − 1)/2      (shuma mbi të gjitha kolonat, diagonalet dhe anti-d
 
 | Reprezentimi | Madhësia | example-4 | csplib 10 × 10, 30 të bllokuara |
 |---|---|---|---|
-| `N` mbretëresha në cilëndo qelizë të lirë | `(N² − b)^N` | 28 561 | 2.82e18 |
-| një mbretëreshë për rresht (gjendjet tona) | `Π |D_r|` | 108 | 2.37e8 |
-| veprime nga çdo gjendje | `Σ (|D_r| − 1)` | 9 | 60 |
+| `N` qeliza të ndryshme të lira | `C(N² − b, N)` | 715 | 3.97e11 |
+| një mbretëreshë për rresht (gjendjet tona) | `Π d_r` | 108 | 2.37e8 |
+| veprime nga çdo gjendje | `Σ (d_r − 1)` | 9 | 60 |
+
+Këtu `b` është numri i qelizave të bllokuara dhe `d_r` numri i kolonave të lira në rreshtin `r`.
 
 Në tabelat e vogla e llogarisim landscape-in plotësisht: me BFS nga **të gjitha gjendjet qëllim
 njëkohësisht** (`exact_costs()`) marrim `h*(s)`, numrin e saktë të lëvizjeve deri te zgjidhja më
@@ -120,7 +122,7 @@ P.sh. tabela 8 × 8 me 19 qeliza të bllokuara ka 882 000 gjendje dhe `h*` shkon
 | `h2` | **mbretëresha të sulmuara** | sa mbretëresha ndajnë një linjë me të paktën një tjetër | 4 |
 | `h3` | **teprica e linjave** | `Σ (k − 1)` mbi kolonat, diagonalet dhe anti-diagonalet: sa mbretëresha "të tepërta" ka | 3 |
 
-Që të tria janë 0 vetëm në gjendjet qëllim dhe rriten me numrin e sulmeve, prandaj janë udhëzues të
+Të tria janë 0 vetëm në gjendjet qëllim dhe rriten me numrin e sulmeve, prandaj janë udhëzues të
 mirë. Por asnjëra nuk është e pranueshme, sepse **një lëvizje e vetme mund të ulë shumë njësi
 njëherësh**:
 
@@ -128,9 +130,9 @@ njëherësh**:
   por mjaftojnë 2 lëvizje për t'i ndarë.
 * `h2`: gjendja `(3, 1, 4, 1)` ka `h2 = 2` (dy mbretëresha në kolonën 1), por `h* = 1`: mjafton të
   lëvizë njëra.
-* `h3`: gjendja `(2, 1, 4, 2)` ka `h3 = 3`, por `h* = 1`. Mbretëresha në `(1,2)` është njëkohësisht
-  në kolonën, diagonalen dhe anti-diagonalen e mbushur; një lëvizje (në kolonën 3) i rregullon të
-  tria.
+* `h3`: gjendja `(2, 1, 4, 2)` ka `h3 = 3`, por `h* = 1`. Mbretëresha në `(1,2)` ndan kolonën,
+  diagonalen dhe anti-diagonalen, secilën me nga një mbretëreshë tjetër; një lëvizje (në kolonën 3)
+  i rregullon të tria.
 
 ## 6. Algoritmi A*
 
@@ -150,8 +152,8 @@ A*(fillimi, h):
 ```
 
 Është *graph search* si në AIMA (kap. 3.5): `reached` mban koston më të mirë për çdo gjendje dhe
-një gjendje rifutet në frontier kur gjendet një rrugë më e lirë (kjo nevojitet për heuristikat që
-nuk janë konsistente). Testi i qëllimit bëhet kur nyja nxirret nga frontier, gjë që e mban A*
+një gjendje rifutet në frontier kur gjendet një rrugë me kosto më të vogël (kjo nevojitet për
+heuristikat që nuk janë konsistente). Testi i qëllimit bëhet kur nyja nxirret nga frontier, gjë që e mban A*
 optimal me heuristikë të pranueshme.
 
 **Greedy best-first** (vetëm për krahasim) përdor të njëjtin kod me `f = h`: nuk e shikon koston
@@ -186,12 +188,15 @@ shumti me 1**. Prandaj:
 h4(s) = max( teprica e kolonave, teprica e diagonaleve, teprica e anti-diagonaleve )
 ```
 
-**Vërtetimi i pranueshmërisë.** Le të jetë `E_kol(s) = Σ_kolona (k − 1)`. Një lëvizje e zhvendos
-një mbretëreshë nga një kolonë në një tjetër: kolona e vjetër humb 1, e reja fiton 1, prandaj
-`E_kol` ndryshon më së shumti për 1. Në qëllim `E_kol = 0`, prandaj nevojiten të paktën `E_kol(s)`
-lëvizje. E njëjta vlen për diagonalet dhe anti-diagonalet. Maksimumi i tri kufijve të poshtëm është
+**Vërtetimi i pranueshmërisë.** Le të jetë `E_kol(s) = Σ_kolona (k − 1)`. Meqë mbretëreshat janë
+`N`, kjo është `E_kol(s) = N − (numri i kolonave të zëna)`. Një lëvizje e zhvendos vetëm një
+mbretëreshë, pra numri i kolonave të zëna ndryshon më së shumti për 1, dhe po ashtu `E_kol`. Në
+qëllim `E_kol = 0`, prandaj nevojiten të paktën `E_kol(s)` lëvizje. E njëjta vlen për diagonalet
+dhe anti-diagonalet (`E = N − numri i linjave të zëna`). Maksimumi i tre kufijve të poshtëm është
 përsëri kufi i poshtëm: `h4(s) ≤ h*(s)`. Për më tepër `|h4(s) − h4(t)| ≤ 1` për çdo lëvizje
-`s → t`, pra `h4` është edhe **konsistente** (monotone), dhe A* me të nuk rihap nyje.
+`s → t`, pra `h4` është edhe **konsistente** (monotone); sipas AIMA (kap. 3.5.2) atëherë A* me
+graph search nuk ka nevojë të rihapë nyje. Testi `test_h4_is_consistent` e kontrollon këtë në të
+gjitha gjendjet e një tabele 6 × 6.
 
 Eksperimentalisht `h4` nuk mbivlerëson në asnjë nga 986 508 gjendjet e tabelave të vogla, dhe A*
 me `h4` jep të njëjtën kosto si `h*` (testi `test_h4_never_overestimates_and_astar_with_h4_is_optimal`).
@@ -203,13 +208,13 @@ informuese.
 ## 8. Kompleksiteti
 
 * **Koha dhe hapësira:** A* mban në memorie të gjitha nyjet e gjeneruara, `O(b^d)` në rastin më të
-  keq, me `b = Σ (|D_r| − 1)` (50 deri në 70 në tabelat 10 × 10) dhe `d` = numri i lëvizjeve.
+  keq, me `b = Σ (d_r − 1)` (50 deri në 70 në tabelat 10 × 10) dhe `d` = numri i lëvizjeve.
   Llogaritja e çdo heuristike kushton `O(N)` për gjendje.
 * **Plotësia:** A* është i plotë (hapësira e gjendjeve është e fundme).
 * **Optimaliteti:** me `h4` (e pranueshme dhe konsistente) A* gjen gjithmonë numrin minimal të
   lëvizjeve; me `h1`, `h2`, `h3` jo.
-* Heuristika më e mirë informuese (`h` më e madhe) zvogëlon nyjet; por kur mbivlerëson, e humb
-  optimalitetin. `h0 = 0` (uniform-cost search) është optimal, por zgjeron më së shumti nyje.
+* Një heuristikë më informuese (me vlera më të mëdha) zvogëlon numrin e nyjeve, por kur mbivlerëson
+  A* humb optimalitetin. `h0 = 0` (uniform-cost search) është optimal, por zgjeron më së shumti nyje.
 
 ## 9. Rezultatet
 
@@ -233,23 +238,26 @@ Përmbledhje për 9 ekzekutimet në tabelat 10 × 10:
 
 | Algoritmi | Me kosto optimale | Lëvizje gjithsej | Mbi optimumin | Nyje të zgjeruara gjithsej | Koha gjithsej (s) |
 |---|---|---|---|---|---|
-| A* `h1` | 2/9 | 64 | +7 | 5 883 | 1.7 |
-| A* `h2` | 2/9 | 67 | +10 | 5 114 | 1.5 |
-| A* `h3` | 4/9 | 62 | +5 | 8 720 | 2.5 |
-| A* `h4` (e pranueshme) | 9/9 | 57 | 0 | 224 786 | 40.1 |
-| greedy `h1` | 2/9 | 102 | +45 | 879 | 0.28 |
+| A* `h1` | 2/9 | 64 | +7 | 5 883 | 1.6 |
+| A* `h2` | 2/9 | 67 | +10 | 5 114 | 1.4 |
+| A* `h3` | 4/9 | 62 | +5 | 8 720 | 2.3 |
+| A* `h4` (e pranueshme) | 9/9 | 57 | 0 | 224 786 | 37.9 |
+| greedy `h1` | 2/9 | 102 | +45 | 879 | 0.26 |
 
 Vërejtje:
 
 * `h4` është e vetmja që jep gjithmonë optimumin, por zgjeron 26 deri në 44 herë më shumë nyje se
-  `h1`, `h2`, `h3` (në instancën më të vështirë 97 799 nyje dhe rreth 15 s).
-* Tri heuristikat e para janë pothuajse po aq të shpejta sa greedy, por cilësia e tyre është shumë më
-  e mirë: `g` në `f = g + h` e mban kërkimin afër rrugëve të shkurtra edhe kur `h` mbivlerëson.
-* Greedy e gjen zgjidhjen me më pak nyje, por me deri në 18 lëvizje aty ku optimumi është 6.
+  `h1`, `h2`, `h3` (në ekzekutimin më të vështirë 97 799 nyje, rreth 15 s, dhe 1 226 767 gjendje
+  njëkohësisht në frontier: memoria është kufiri praktik i A*).
+* Tri heuristikat e para janë 17 deri në 28 herë më të shpejta se `h4` dhe gabojnë vetëm me 1 ose 2
+  lëvizje: `g` në `f = g + h` e mban kërkimin afër rrugëve të shkurtra edhe kur `h` mbivlerëson.
+* Greedy është në total edhe 5 deri në 9 herë më i shpejtë se ato (879 nyje gjithsej), por jo në çdo
+  ekzekutim, dhe zgjidhjet e tij janë shumë më të gjata: deri në 18 lëvizje aty ku optimumi është 6.
 * `h3` është më e afërta me `h*` (mesatarisht `h3 / h* = 1.12 - 1.43`) dhe jep më shumë zgjidhje
   optimale se `h1` dhe `h2`.
-* Instancat e garës ASP (`N = 28 … 56`, 76-87% qeliza të bllokuara) janë shumë të mëdha për A* me
-  `h4` në këtë formulim: thellësia e zgjidhjes rritet me `N` dhe `b` është disa qindra.
+* Instancat e garës ASP (400 instanca te [CSPLib prob080](https://www.csplib.org/Problems/prob080/data),
+  `N = 28, 48, 50, 56`, 76-87% qeliza të bllokuara) janë shumë të mëdha për A* me `h4` në këtë
+  formulim: thellësia e zgjidhjes rritet me `N` dhe çdo gjendje ka 161 deri në 346 lëvizje.
 
 ## 10. Ekzekutimi
 
@@ -270,5 +278,5 @@ një qelizë të lirë të rastit.
 * Tri heuristikat natyrore mbivlerësojnë, sepse një lëvizje mund të rregullojë disa sulme njëherësh;
   kjo shihet si në numërimin e `h > h*` ashtu edhe në zgjidhjet jo optimale të A*.
 * Duke i ndarë linjat në tri familje fituam `h4`, të pranueshme dhe konsistente: A* me `h4` është
-  optimal, me çmimin e më shumë nyjeve. Kjo është marrëveshja klasike ndërmjet optimalitetit dhe
+  optimal, në kurriz të më shumë nyjeve. Ky është kompromisi klasik ndërmjet optimalitetit dhe
   shpejtësisë së kërkimit.
