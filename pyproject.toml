@@ -1,0 +1,25 @@
+[project]
+name = "detyra2-informed-search"
+version = "1.0.0"
+description = "Inteligjenca Artificiale 2026/27 - Detyra 2: A* (Blocked N-Queens), SAT (GSAT, WalkSAT), CSP (Killer Sudoku), kërkim lokal (Torso Decompositions)"
+readme = "README.md"
+requires-python = ">=3.10"
+authors = [{ name = "Nehar Jashari" }]
+dependencies = []
+
+[project.optional-dependencies]
+dev = ["pytest>=7"]
+
+# Programi ekzekutohet nga rrënja e repository-t: python -m informed_search ...
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"
+
+[tool.ruff]
+line-length = 110
+target-version = "py310"
+
+[tool.ruff.lint]
+# the same rules on every ruff version: pycodestyle, pyflakes, import order, bugbear, pyupgrade
+select = ["E", "W", "F", "I", "B", "UP"]
