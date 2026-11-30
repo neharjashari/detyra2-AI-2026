@@ -38,7 +38,8 @@ def test_heuristics_on_a_hand_made_state():
     # rows 1-4 have their queen in columns 1, 0, 0, 0: three queens share column 0
     state = (1, 0, 0, 0)
 
-    assert queens.attacking_pairs(state) == 4  # three pairs in column 0, one diagonal pair (0,1)-(1,0)
+    # three pairs in column 0 and one anti-diagonal pair: (0, 1) and (1, 0) have r + c = 1
+    assert queens.attacking_pairs(state) == 4
     assert queens.attacked_queens(state) == 4
     assert queens.line_excess(state) == 3  # column 0 has 2 extra queens, one anti-diagonal has 1
     assert queens.max_line_excess(state) == 2
@@ -75,6 +76,16 @@ def test_h4_never_overestimates_and_astar_with_h4_is_optimal(seed):
         assert queens.astar(board, start, queens.max_line_excess).cost == exact[start]
 
 
+def test_h4_is_consistent():
+    # one move changes h4 by at most 1, the cost of the move
+    board = queens.random_board(6, 0.25, seed=3)
+    for state in queens.all_states(board):
+        value = queens.max_line_excess(state)
+        assert all(
+            abs(value - queens.max_line_excess(child)) <= 1 for child in queens.successors(board, state)
+        )
+
+
 def test_h1_h2_h3_overestimate_somewhere():
     exact = queens.exact_costs(queens.parse(EXAMPLE))
 
@@ -99,3 +110,4 @@ def test_random_board_is_solvable_and_has_the_asked_blocks():
 
 def test_effective_branching_factor():
     assert queens.effective_branching_factor(2 + 4 + 8, 3) == pytest.approx(2.0, abs=1e-6)
+    assert queens.effective_branching_factor(100_000, 100) == pytest.approx(1.0, abs=0.1)  # no overflow

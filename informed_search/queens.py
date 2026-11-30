@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import heapq
 import itertools
+import math
 import random
 import re
 from collections import Counter, deque
@@ -232,10 +233,8 @@ def best_first_search(
 ) -> SearchResult:
     """A* (f = g + h) or, with use_path_cost=False, greedy best-first search (f = h).
 
-    Graph search as in AIMA: `reached` keeps the cheapest known path cost of every
-    state and a state is put back in the frontier when a cheaper path to it is found.
-    The goal test is done when a node is taken out of the frontier, which keeps A*
-    optimal. Ties in f are broken by the smaller h, then by insertion order.
+    Graph search as in AIMA: a state goes back to the frontier when a cheaper path to it
+    is found, and the goal test is done when a node leaves the frontier.
     """
     timer = Timer(time_limit)
     result = SearchResult("failure", [])
@@ -297,7 +296,7 @@ def effective_branching_factor(generated: int, depth: int) -> float:
     """b* from AIMA: generated = b* + b*^2 + ... + b*^depth, found by bisection."""
     if depth <= 0 or generated <= 0:
         return 0.0
-    low, high = 0.0, float(max(generated, 2))
+    low, high = 0.0, max(1.0, generated ** (1 / depth))  # b*^depth <= generated, so no overflow
     for _ in range(100):
         b = (low + high) / 2
         total = sum(b**i for i in range(1, depth + 1))
@@ -336,7 +335,7 @@ def landscape(board: Board) -> dict:
     return {
         "board": f"{board.n} x {board.n}",
         "blocked_cells": len(board.blocked),
-        "any_cell_for_every_queen": (board.n * board.n - len(board.blocked)) ** board.n,
+        "any_free_cells": math.comb(board.n * board.n - len(board.blocked), board.n),
         "one_queen_per_row": states,
         "moves_per_state": sum(len(columns) - 1 for columns in board.free),
     }
