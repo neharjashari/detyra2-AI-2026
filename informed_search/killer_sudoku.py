@@ -16,7 +16,8 @@ from .common import TimeLimitReached, Timer
 DIGITS = range(1, 10)
 LEVELS = ("easy", "medium", "hard", "expert")
 DATA_DIR = Path(__file__).resolve().parent.parent / "data" / "killer"
-CAGE_NAMES = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ"
+# one character per cage: letters first, then digits and symbols ('#' starts a comment), 81 in all
+CAGE_NAMES = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789!$%&*+-=?@^_~<>/()[]{}"
 
 
 @dataclass
@@ -195,14 +196,9 @@ def solve(
     node_limit: int | None = None,
     time_limit: float | None = None,
 ) -> SolveResult:
-    """Backtracking search (AIMA, ch. 6).
+    """Backtracking (AIMA ch. 6): plain, with forward checking, or with forward checking and MRV.
 
-    Plain backtracking: cells in row order, digits 1..9, a digit is accepted when it
-    breaks no constraint with the cells assigned so far (different from its peers,
-    the cage sum not exceeded, exact when the cage is full).
-    forward_checking: after each assignment remove from the domains of the empty
-    peers the digits that became impossible; an empty domain means backtrack at once.
-    mrv: choose next the empty cell with the fewest digits left in its domain.
+    The three variants are explained in docs/03-killer-sudoku.md.
     """
     if mrv and not forward_checking:
         raise ValueError("MRV needs the domains that forward checking keeps")

@@ -42,6 +42,13 @@ def test_generator_is_reproducible():
     assert cages(killer.generate("easy", seed=1)) == cages(bundled)
 
 
+def test_more_than_52_cages_can_be_written_and_read():
+    puzzle = killer.generate("easy", seed=9)
+
+    assert len(puzzle.cages) > 52
+    assert cages(killer.parse(killer.to_text(puzzle))) == cages(puzzle)
+
+
 def test_text_format_round_trip():
     puzzle = killer.load_puzzles("hard")[0][1]
 
