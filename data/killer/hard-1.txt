@@ -1,0 +1,40 @@
+# hard-1: killer_sudoku.generate("hard", seed=1)
+jjjjaaarr
+hhhDaossp
+mhyggoopp
+meyiguAAp
+eeiiuudll
+Cennkddll
+Cnnckkxxq
+wBvckfbxq
+wvvctfbbz
+a 16
+b 13
+c 10
+d 21
+e 19
+f 9
+g 15
+h 18
+i 16
+j 20
+k 19
+l 14
+m 10
+n 22
+o 18
+p 20
+q 7
+r 12
+s 10
+t 8
+u 20
+v 14
+w 7
+x 16
+y 6
+z 9
+A 7
+B 6
+C 17
+D 6

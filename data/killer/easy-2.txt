@@ -1,0 +1,54 @@
+# easy-2: killer_sudoku.generate("easy", seed=2)
+cheeNFFKK
+cheDDMuua
+xREDMMbpa
+xLEEmmbpQ
+xzsOOggin
+JPswwqqAr
+tIfGyqllr
+Hjfyyoddv
+HjCkkoBdv
+a 13
+b 9
+c 11
+d 22
+e 12
+f 16
+g 11
+h 11
+i 3
+j 5
+k 11
+l 5
+m 10
+n 6
+o 13
+p 7
+q 14
+r 12
+s 6
+t 8
+u 9
+v 10
+w 15
+x 15
+y 10
+z 7
+A 8
+B 3
+C 5
+D 15
+E 18
+F 12
+G 2
+H 8
+I 3
+J 3
+K 9
+L 8
+M 13
+N 2
+O 13
+P 5
+Q 1
+R 6

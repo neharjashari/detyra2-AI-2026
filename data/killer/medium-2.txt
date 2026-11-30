@@ -1,0 +1,42 @@
+# medium-2: killer_sudoku.generate("medium", seed=2)
+eCCpayysE
+eeopaassq
+doopakkrq
+ddAiizzrq
+dfwigFlBB
+ffwwgllBh
+bbvvguuch
+mbxxnncch
+mbxDjjjjt
+a 16
+b 16
+c 17
+d 23
+e 13
+f 15
+g 23
+h 20
+i 16
+j 24
+k 11
+l 14
+m 8
+n 6
+o 17
+p 18
+q 14
+r 7
+s 15
+t 2
+u 10
+v 9
+w 12
+x 17
+y 12
+z 5
+A 6
+B 17
+C 10
+D 7
+E 3
+F 2

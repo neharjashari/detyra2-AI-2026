@@ -1,0 +1,38 @@
+# expert-1: killer_sudoku.generate("expert", seed=1)
+jjjpppAAl
+qzeebbbll
+qqeiaagoo
+Bkxiiaggd
+tkiicccgd
+tkkwncsdd
+tyrnnsshu
+trrmnfhhu
+vvmmffffu
+a 17
+b 11
+c 27
+d 19
+e 16
+f 26
+g 12
+h 15
+i 27
+j 18
+k 24
+l 19
+m 9
+n 21
+o 11
+p 8
+q 12
+r 14
+s 16
+t 20
+u 16
+v 9
+w 7
+x 4
+y 8
+z 5
+A 11
+B 3
