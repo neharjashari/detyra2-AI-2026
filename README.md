@@ -97,22 +97,3 @@ vetëm kohët ndryshojnë.
 | 2 | instancë e gjeneruar me seed 1 (detyra nuk jep lista), ruajtur në `results/seating-instance.txt` |
 | 3 | enigma të gjeneruara me `killer_sudoku.generate(niveli, seed)`, secila me zgjidhje të vetme; sudoku.com nuk ofron shkarkim |
 | 4 | grafet zyrtare `small-`, `medium-`, `large-graph` nga [esa/SpOC3](https://github.com/esa/SpOC3) (GPL-3.0), shih [`data/torso/README.md`](data/torso/README.md) |
-
-## Literatura
-
-* S. Russell, P. Norvig, *Artificial Intelligence: A Modern Approach*, botimi i 3-të (kap. 3-4: A*,
-  heuristikat, kërkimi lokal; kap. 6: CSP, backtracking, forward checking, MRV; kap. 7: SAT, WalkSAT).
-* Z. Michalewicz, D. B. Fogel, *How to Solve It: Modern Heuristics*, botimi i 2-të (SA, tabu search,
-  algoritmet evolutive, order crossover).
-* N. Musliu, *Problem Solving and Artificial Intelligence*, sllajdet e TU Wien (kërkimi i informuar,
-  simulated annealing, tabu search); MIT 6.034, shënimet për CSP.
-* B. Selman, H. Levesque, D. Mitchell, "A New Method for Solving Hard Satisfiability Problems",
-  AAAI 1992 (GSAT).
-* B. Selman, H. Kautz, B. Cohen, "Noise Strategies for Improving Local Search", AAAI 1994 (WalkSAT).
-* C. Sinz, "Towards an Optimal CNF Encoding of Boolean Cardinality Constraints", CP 2005
-  (numëruesi sekuencial).
-* G. Namasivayam, M. Truszczynski, Blocked N-Queens, [ASP Competition 2009](https://dtai.cs.kuleuven.be/events/ASP-competition/Benchmarks/BlockedQueens.shtml);
-  [CSPLib prob080](https://www.csplib.org/Problems/prob080/).
-* B. Felgenhauer, F. Jarvis, "Mathematics of Sudoku I", 2005 (numri i rrjetave Sudoku).
-* ESA Advanced Concepts Team, [SpOC-3 Torso Decompositions](https://optimise.esa.int/challenge/spoc-3-torso-decompositions/About),
-  GECCO 2024; [esa/SpOC3](https://github.com/esa/SpOC3).
