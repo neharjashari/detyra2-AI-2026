@@ -12,7 +12,7 @@ from . import killer_sudoku as killer
 from . import queens, sat, seating, torso, torso_search
 from .common import sci
 
-TIME_LIMIT = 60.0
+NODE_LIMIT = 2_000_000
 
 
 def table(headers: list[str], rows: list[list]) -> str:
@@ -57,7 +57,7 @@ def _queens_board(name: str, spec) -> queens.Board:
 def queens_report() -> str:
     note = (
         "Numri i nyjeve dhe kostot janë deterministike (seed-et janë fikse); kohët varen nga kompjuteri. "
-        f"Kufiri: {TIME_LIMIT:.0f} s ose 2 000 000 nyje të zgjeruara për ekzekutim."
+        f"Kufiri: {NODE_LIMIT:,} nyje të zgjeruara për ekzekutim."
     )
     parts = [header("Rezultatet - Problemi 1: Blocked N-Queens me A*", note)]
 
@@ -70,7 +70,7 @@ def queens_report() -> str:
                 name,
                 land["board"],
                 land["blocked_cells"],
-                sci(land["any_cell_for_every_queen"]),
+                sci(land["any_free_cells"]),
                 sci(land["one_queen_per_row"]),
                 land["moves_per_state"],
             ]
@@ -140,12 +140,12 @@ def queens_report() -> str:
             keys = ["h0", "h1", "h2", "h3", "h4"] if board.n <= 6 else ["h1", "h2", "h3", "h4"]
             for key in keys:
                 runs.append(
-                    (f"A* {key}", queens.astar(board, start, queens.HEURISTICS[key], time_limit=TIME_LIMIT))
+                    (f"A* {key}", queens.astar(board, start, queens.HEURISTICS[key], node_limit=NODE_LIMIT))
                 )
             runs.append(
-                ("greedy h1", queens.greedy(board, start, queens.attacking_pairs, time_limit=TIME_LIMIT))
+                ("greedy h1", queens.greedy(board, start, queens.attacking_pairs, node_limit=NODE_LIMIT))
             )
-            optimum = dict(runs)["A* h4"].cost
+            optimum = dict(runs)["A* h4"].cost  # h4 is admissible, so this is the fewest moves
             for label, res in runs:
                 b_star = queens.effective_branching_factor(res.nodes_generated, res.cost or 0)
                 rows.append(
@@ -155,9 +155,10 @@ def queens_report() -> str:
                         label,
                         res.status,
                         "-" if res.cost is None else res.cost,
-                        optimum,
+                        "-" if optimum is None else optimum,
                         f"{res.nodes_expanded:,}",
                         f"{res.nodes_generated:,}",
+                        f"{res.max_frontier:,}",
                         f"{b_star:.2f}",
                         fmt_time(res.elapsed),
                     ]
@@ -175,6 +176,7 @@ def queens_report() -> str:
                 "optimumi",
                 "të zgjeruara",
                 "të gjeneruara",
+                "frontier max",
                 "b*",
                 "koha (s)",
             ],
@@ -184,6 +186,9 @@ def queens_report() -> str:
 
     parts.append("\n## 4. Përmbledhje për 9 ekzekutimet në tabelat 10 x 10\n")
     optimum_of = [r.cost for r in totals["A* h4"]]
+    if None in optimum_of:
+        parts.append("A* me h4 nuk mbaroi në çdo ekzekutim, prandaj optimumi nuk dihet kudo.")
+        return "\n".join(parts) + "\n"
     rows = []
     for label, results in totals.items():
         costs = [r.cost for r in results]
@@ -195,7 +200,7 @@ def queens_report() -> str:
                 f"{len(solved)}/{len(results)}",
                 f"{optimal}/{len(results)}",
                 sum(solved),
-                sum(solved) - sum(optimum_of),
+                sum(c - best for c, best in zip(costs, optimum_of, strict=True) if c is not None),
                 f"{sum(r.nodes_expanded for r in results):,}",
                 fmt_time(sum(r.elapsed for r in results)),
             ]
@@ -219,14 +224,11 @@ def queens_report() -> str:
 
 # problem 2
 
-SAT_TIME_LIMIT = 120.0
-
 
 def seating_report(out_dir: Path) -> str:
     note = (
-        "Instancat gjenerohen me seed 1; çdo zgjidhës ekzekutohet me seed-et 1, 2, 3. Numri i rrotullimeve "
-        "(flips) është deterministik; kohët varen nga kompjuteri. "
-        f"Kufiri: {SAT_TIME_LIMIT:.0f} s për ekzekutim."
+        "Instancat gjenerohen me seed 1; çdo zgjidhës ekzekutohet me seed-et 1, 2, 3. Numri i përmbysjeve "
+        "(flips) është deterministik; kohët varen nga kompjuteri."
     )
     parts = [header("Rezultatet - Problemi 2: Uljet në dasmë si SAT", note)]
     full = seating.generate_size("full")
@@ -252,9 +254,9 @@ def seating_report(out_dir: Path) -> str:
 
     parts.append("## 2. GSAT dhe WalkSAT në instanca me madhësi të ndryshme\n")
     parts.append(
-        "GSAT: min(5 x variablat, 20 000) rrotullime për provim, deri në 20 provime (vetëm 1 provim për "
-        "instancën e plotë, ku një rrotullim i GSAT kushton rreth 1 ms). "
-        "WalkSAT: një provim, zhurma p = 0.2, deri në 5 000 000 rrotullime.\n"
+        "GSAT: min(5 x variablat, 20 000) përmbysje për përpjekje, deri në 20 përpjekje (vetëm 1 përpjekje "
+        "për instancën e plotë, ku një përmbysje e GSAT kushton rreth 0.8 ms). "
+        "WalkSAT: një përpjekje, zhurma p = 0.2, deri në 5 000 000 përmbysje.\n"
     )
     rows = []
     for size, (tables, seats, *_rest) in seating.SIZES.items():
@@ -265,13 +267,9 @@ def seating_report(out_dir: Path) -> str:
                 if solver == "gsat":
                     flips = min(5 * sized.cnf.num_vars, 20_000)
                     tries = 1 if size == "full" else 20
-                    res = sat.gsat(
-                        sized.cnf, max_flips=flips, max_tries=tries, seed=seed, time_limit=SAT_TIME_LIMIT
-                    )
+                    res = sat.gsat(sized.cnf, max_flips=flips, max_tries=tries, seed=seed)
                 else:
-                    res = sat.walksat(
-                        sized.cnf, noise=0.2, max_flips=5_000_000, seed=seed, time_limit=SAT_TIME_LIMIT
-                    )
+                    res = sat.walksat(sized.cnf, noise=0.2, max_flips=5_000_000, seed=seed)
                 ok = "-"
                 if res.assignment:
                     problems = seating.violations(inst, seating.decode(inst, sized, res.assignment))
@@ -301,8 +299,8 @@ def seating_report(out_dir: Path) -> str:
                 "zgjidhësi",
                 "seed",
                 "statusi",
-                "rrotullime",
-                "provime",
+                "përmbysje",
+                "përpjekje",
                 "min. të pakënaqura",
                 "hapa anash (GSAT)",
                 "ulje e vlefshme",
@@ -316,12 +314,12 @@ def seating_report(out_dir: Path) -> str:
     rows = []
     for noise in (0.1, 0.2, 0.3, 0.5):
         for seed in (1, 2, 3):
-            res = sat.walksat(enc.cnf, noise=noise, max_flips=3_000_000, seed=seed, time_limit=SAT_TIME_LIMIT)
+            res = sat.walksat(enc.cnf, noise=noise, max_flips=3_000_000, seed=seed)
             rows.append([noise, seed, res.status, f"{res.flips:,}", res.best_unsat, fmt_time(res.elapsed)])
-    parts.append(table(["p", "seed", "statusi", "rrotullime", "min. të pakënaqura", "koha (s)"], rows))
+    parts.append(table(["p", "seed", "statusi", "përmbysje", "min. të pakënaqura", "koha (s)"], rows))
 
     parts.append("\n## 4. Uljet e gjetura nga WalkSAT (p = 0.2, seed 1)\n")
-    res = sat.walksat(enc.cnf, noise=0.2, max_flips=5_000_000, seed=1, time_limit=SAT_TIME_LIMIT)
+    res = sat.walksat(enc.cnf, noise=0.2, max_flips=5_000_000, seed=1)
     if res.assignment:
         places = seating.decode(full, enc, res.assignment)
         problems = seating.violations(full, places)
@@ -407,7 +405,8 @@ def killer_report() -> str:
     parts.append("\n## 3. Shembull: enigma medium-1 dhe zgjidhja\n")
     puzzle = dict(killer.load_puzzles("medium"))["medium-1"]
     res = killer.solve(puzzle)
-    parts.append(f"```text\n{killer.format_grid(puzzle)}\n```\n")
+    sums = ", ".join(f"{cage.name} {cage.total}" for cage in sorted(puzzle.cages, key=lambda c: c.name))
+    parts.append(f"```text\n{killer.format_grid(puzzle)}\n```\n\nShumat e kafazeve: {sums}.\n")
     parts.append(f"```text\n{killer.format_grid(puzzle, res.solution)}\n```")
     return "\n".join(parts) + "\n"
 
@@ -420,7 +419,7 @@ TORSO_RUNS = {"easy": (2_000, (1, 2, 3)), "medium": (400, (1, 2)), "hard": (100,
 def torso_report() -> str:
     note = (
         "Buxheti i çdo metode është një numër i fiksuar vlerësimesh, me seed-e fikse, prandaj hipervëllimet "
-        "janë deterministike; kohët varen nga kompjuteri. Pikët zyrtare të ESA janë -hipervëllimi."
+        "janë deterministike; kohët varen nga kompjuteri. Rezultati zyrtar i ESA është -hipervëllimi."
     )
     parts = [header("Rezultatet - Problemi 4: Torso Decompositions me kërkim lokal", note)]
     graphs = {name: torso.load(name) for name in torso.INSTANCES}
@@ -543,23 +542,43 @@ def torso_report() -> str:
         )
     )
 
-    parts.append("\n## 5. Dorëzimi më i mirë për çdo graf (pikët zyrtare)\n")
+    parts.append("\n## 5. Dorëzimi më i mirë për çdo graf (rezultati zyrtar = -HV)\n")
+    parts.append(
+        "Gjatë kërkimit 20 pikat zgjidhen me metodën lakmuese; për dorëzimin final zgjidhen me "
+        "programim dinamik (zgjedhja e saktë e 20 pikave nga e njëjta renditje).\n"
+    )
     rows = []
     for name, run in best_runs.items():
         graph = graphs[name]
         vectors = torso.submission(graph, run.best_order)
         official = torso.evaluate_submission(graph, vectors)
         points = sorted(torso.fitness(graph, v) for v in vectors)
+        method = (
+            run.method if run.best_score > run.start_score else "min-degree (asnjë metodë s'e përmirësoi)"
+        )
         rows.append(
             [
                 name,
-                run.method,
+                method,
+                f"-{run.best_score:,}",
                 len(vectors),
                 f"-{official:,}",
                 " ".join(f"({w},{t})" for w, t in points[:4]) + (" ..." if len(points) > 4 else ""),
             ]
         )
-    parts.append(table(["grafi", "metoda", "vektorë", "pikët zyrtare", "pikat e para (gjerësia, t)"], rows))
+    parts.append(
+        table(
+            [
+                "grafi",
+                "renditja nga",
+                "20 pika lakmuese",
+                "vektorë",
+                "20 pika të sakta (dorëzimi)",
+                "pikat e para (gjerësia, t)",
+            ],
+            rows,
+        )
+    )
     return "\n".join(parts) + "\n"
 
 

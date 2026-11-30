@@ -62,6 +62,8 @@ def cmd_queens(args: argparse.Namespace) -> int:
             f"  {queens.HEURISTIC_NAMES[name]:<28} {h(start):>8} {res.status:>8} {cost:>8} "
             f"{res.nodes_expanded:>12,} {res.nodes_generated:>13,} {b_star:>6.2f} {res.elapsed:>9.3f}"
         )
+        if res.status != "solved":
+            print(f"  ({res.reason})")
         if res.status == "solved" and (best is None or res.cost < best.cost):
             best = res
     if best is None:
@@ -116,7 +118,7 @@ def cmd_seating(args: argparse.Namespace) -> int:
                 time_limit=args.time_limit,
             )
         print(
-            f"\n{solver.upper()}: {res.status}, rrotullime (flips) {res.flips:,}, provime {res.tries}, "
+            f"\n{solver.upper()}: {res.status}, përmbysje (flips) {res.flips:,}, përpjekje {res.tries}, "
             f"më së paku klauzola të pakënaqura {res.best_unsat}, koha {res.elapsed:.2f} s"
         )
         if res.assignment and found is None:
@@ -167,6 +169,8 @@ def cmd_killer(args: argparse.Namespace) -> int:
                 f"  {label:<40} {res.status:>7}  nyje {res.nodes:>10,}  kthime mbrapa {res.backtracks:>10,}  "
                 f"koha {res.elapsed:.3f} s"
             )
+            if res.status == "limit":
+                print(f"    ({res.reason})")
             solution = solution or res.solution
         if solution:
             print(killer.format_grid(puzzle, solution))
@@ -211,7 +215,7 @@ def cmd_torso(args: argparse.Namespace) -> int:
     official = torso.evaluate_submission(graph, vectors)
     print(f"\nPikat (gjerësia, t) e dorëzimit më të mirë ({len(vectors)} vektorë):")
     print("  " + " ".join(str(torso.fitness(graph, v)) for v in vectors))
-    print(f"Pikët zyrtare (ESA): -{official:,}")
+    print(f"Rezultati zyrtar (ESA, 20 pikat e zgjedhura saktë): -{official:,}")
     if args.submission:
         text = json.dumps(torso.submission_json(args.instance, vectors))
         Path(args.submission).write_text(text, encoding="utf-8")
@@ -255,7 +259,9 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument(
         "--size", choices=list(seating.SIZES), default="full", help="instanca e gjeneruar (default: full)"
     )
-    p.add_argument("--instance", help="instancë nga skedari (formati i data/seating), në vend të --size")
+    p.add_argument(
+        "--instance", help="instancë nga skedari (formati i results/seating-instance.txt), në vend të --size"
+    )
     p.add_argument("--instance-seed", type=int, default=1, help="seed i instancës së gjeneruar (default: 1)")
     p.add_argument(
         "--solver", choices=["gsat", "walksat", "both"], default="walksat", help="(default: walksat)"
@@ -264,7 +270,9 @@ def build_parser() -> argparse.ArgumentParser:
         "--noise", type=float, default=0.2, help="probabiliteti i hapit të rastit te WalkSAT (default: 0.2)"
     )
     p.add_argument(
-        "--max-flips", type=_positive, help="rrotullime për provim (default: 20 000 GSAT, 5 000 000 WalkSAT)"
+        "--max-flips",
+        type=_positive,
+        help="përmbysje për përpjekje (default: 20 000 GSAT, 5 000 000 WalkSAT)",
     )
     p.add_argument("--seed", type=int, default=1, help="seed i zgjidhësit (default: 1)")
     p.add_argument("--dimacs", help="ruaj formulën në këtë skedar DIMACS")
