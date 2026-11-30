@@ -13,6 +13,8 @@ from informed_search.cli import main
         ["seating", "--size", "medium", "--noise", "0.3", "--seed", "2"],
         ["killer", "--level", "easy"],
         ["killer", "--level", "medium", "--method", "fc-mrv"],
+        ["torso"],
+        ["torso", "--instance", "easy", "--method", "tabu", "--evaluations", "40"],
     ],
 )
 def test_commands_succeed(argv, capsys):
@@ -37,3 +39,32 @@ def test_seating_writes_dimacs_and_reads_an_instance_file(tmp_path, capsys):
     assert main(["seating", "--instance", str(instance), "--dimacs", str(dimacs)]) == 0
     cnf = sat.parse_dimacs(dimacs.read_text(encoding="utf-8"))
     assert len(cnf.clauses) == len(seating.encode(seating.generate_size("tiny")).cnf.clauses)
+
+
+def test_torso_writes_a_submission_that_scores_like_the_printout(tmp_path, capsys):
+    import json
+
+    from informed_search import torso
+
+    path = tmp_path / "easy.json"
+    assert (
+        main(
+            [
+                "torso",
+                "--instance",
+                "easy",
+                "--method",
+                "hc",
+                "--evaluations",
+                "20",
+                "--submission",
+                str(path),
+            ]
+        )
+        == 0
+    )
+    entry = json.loads(path.read_text(encoding="utf-8"))[0]
+    assert entry["problem"] == "small-graph"
+    assert entry["challenge"] == "spoc-3-torso-decompositions"
+    score = torso.evaluate_submission(torso.load("easy"), entry["decisionVector"])
+    assert f"-{score:,}" in capsys.readouterr().out

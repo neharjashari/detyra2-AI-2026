@@ -3,12 +3,13 @@
 from __future__ import annotations
 
 import platform
+import random
 import time
 from datetime import date
 from pathlib import Path
 
 from . import killer_sudoku as killer
-from . import queens, sat, seating
+from . import queens, sat, seating, torso, torso_search
 from .common import sci
 
 TIME_LIMIT = 60.0
@@ -286,6 +287,7 @@ def seating_report(out_dir: Path) -> str:
                         f"{res.flips:,}",
                         res.tries,
                         res.best_unsat,
+                        f"{res.sideways:,}" if solver == "gsat" else "-",
                         ok,
                         fmt_time(res.elapsed),
                     ]
@@ -302,6 +304,7 @@ def seating_report(out_dir: Path) -> str:
                 "rrotullime",
                 "provime",
                 "min. të pakënaqura",
+                "hapa anash (GSAT)",
                 "ulje e vlefshme",
                 "koha (s)",
             ],
@@ -409,10 +412,162 @@ def killer_report() -> str:
     return "\n".join(parts) + "\n"
 
 
+# problem 4
+
+TORSO_RUNS = {"easy": (2_000, (1, 2, 3)), "medium": (400, (1, 2)), "hard": (100, (1,))}
+
+
+def torso_report() -> str:
+    note = (
+        "Buxheti i çdo metode është një numër i fiksuar vlerësimesh, me seed-e fikse, prandaj hipervëllimet "
+        "janë deterministike; kohët varen nga kompjuteri. Pikët zyrtare të ESA janë -hipervëllimi."
+    )
+    parts = [header("Rezultatet - Problemi 4: Torso Decompositions me kërkim lokal", note)]
+    graphs = {name: torso.load(name) for name in torso.INSTANCES}
+
+    parts.append("## 1. Instancat\n")
+    rows = []
+    for name, graph in graphs.items():
+        land = torso.landscape(graph)
+        rows.append(
+            [
+                name,
+                torso.ESA_PROBLEM_ID.get(name, "-"),
+                graph.n,
+                f"{land['edges']:,}",
+                land["max_degree"],
+                land["orders"],
+                land["decision_vectors"],
+            ]
+        )
+    parts.append(
+        table(
+            ["grafi", "emri te ESA", "kulme n", "brinjë", "shkalla max", "renditje n!", "vektorë vendimi"],
+            rows,
+        )
+    )
+
+    parts.append("\n## 2. Zgjidhja fillestare: renditje e rastit kundrejt min-degree\n")
+    rows = []
+    starts = {}
+    for name, graph in graphs.items():
+        random_order = list(range(graph.n))
+        random.Random(1).shuffle(random_order)
+        starts[name] = torso.min_degree_order(graph)
+        for label, order in [("e rastit (seed 1)", random_order), ("min-degree", starts[name])]:
+            degrees = torso.out_degrees(graph, order)
+            points = torso.front_of(degrees)
+            rows.append(
+                [
+                    name,
+                    label,
+                    max(degrees),
+                    "po" if max(degrees) > torso.MAX_WIDTH else "jo",
+                    len(points),
+                    f"{torso.score(graph, order):,}",
+                ]
+            )
+    parts.append(
+        table(
+            [
+                "grafi",
+                "renditja",
+                "gjerësia e tërë renditjes",
+                "mbi kufirin 500",
+                "pika",
+                "hipervëllimi (20 pika)",
+            ],
+            rows,
+        )
+    )
+
+    parts.append("\n## 3. Fqinjët e zgjidhjes min-degree (200 lëvizje të rastit, seed 1)\n")
+    rows = []
+    for name in ("easy", "medium", "hard"):
+        stats = torso_search.neighbour_statistics(graphs[name], starts[name], 200, seed=1)
+        rows.append(
+            [
+                name,
+                stats["better"],
+                stats["equal"],
+                stats["worse"],
+                f"{stats['mean_worsening']:,.0f}",
+                f"{stats['largest_worsening']:,}",
+            ]
+        )
+    parts.append(
+        table(
+            ["grafi", "më të mirë", "të barabartë", "më të këqij", "përkeqësimi mesatar", "përkeqësimi max"],
+            rows,
+        )
+    )
+
+    parts.append("\n## 4. Metaheuristikat, të gjitha nga zgjidhja min-degree\n")
+    rows = []
+    best_runs = {}
+    for name, (budget, seeds) in TORSO_RUNS.items():
+        for key, method in torso_search.METHODS.items():
+            for seed in seeds:
+                run = method(graphs[name], starts[name], budget, seed)
+                rows.append(
+                    [
+                        name,
+                        torso_search.METHOD_NAMES[key],
+                        seed,
+                        f"{run.start_score:,}",
+                        f"{run.after_start:,}",
+                        f"{run.best_score:,}",
+                        f"{run.best_score - run.start_score:+,}",
+                        f"{run.evaluations:,}",
+                        f"{run.accepted:,}",
+                        fmt_time(run.elapsed),
+                    ]
+                )
+                if name not in best_runs or run.best_score > best_runs[name].best_score:
+                    best_runs[name] = run
+    parts.append(
+        table(
+            [
+                "grafi",
+                "metoda",
+                "seed",
+                "fillimi (min-degree)",
+                "pas popullatës fillestare",
+                "më i miri",
+                "fitimi",
+                "vlerësime",
+                "pranuar / gjenerata",
+                "koha (s)",
+            ],
+            rows,
+        )
+    )
+
+    parts.append("\n## 5. Dorëzimi më i mirë për çdo graf (pikët zyrtare)\n")
+    rows = []
+    for name, run in best_runs.items():
+        graph = graphs[name]
+        vectors = torso.submission(graph, run.best_order)
+        official = torso.evaluate_submission(graph, vectors)
+        points = sorted(torso.fitness(graph, v) for v in vectors)
+        rows.append(
+            [
+                name,
+                run.method,
+                len(vectors),
+                f"-{official:,}",
+                " ".join(f"({w},{t})" for w, t in points[:4]) + (" ..." if len(points) > 4 else ""),
+            ]
+        )
+    parts.append(table(["grafi", "metoda", "vektorë", "pikët zyrtare", "pikat e para (gjerësia, t)"], rows))
+    return "\n".join(parts) + "\n"
+
+
 JOBS = {
     "queens": ("01-blocked-queens.md", queens_report),
     "seating": ("02-seating-sat.md", seating_report),
     "killer": ("03-killer-sudoku.md", killer_report),
+    "torso": ("04-torso.md", torso_report),
 }
 
 

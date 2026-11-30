@@ -3,11 +3,12 @@
 from __future__ import annotations
 
 import argparse
+import json
 import sys
 from pathlib import Path
 
 from . import killer_sudoku as killer
-from . import queens, sat, seating
+from . import queens, sat, seating, torso, torso_search
 
 ROOT = Path(__file__).resolve().parent.parent
 
@@ -175,6 +176,49 @@ def cmd_killer(args: argparse.Namespace) -> int:
     return exit_code
 
 
+# problem 4
+TORSO_BUDGET = {"example": 200, "easy": 2_000, "medium": 400, "hard": 100}
+
+
+def cmd_torso(args: argparse.Namespace) -> int:
+    graph = torso.load(args.instance)
+    land = torso.landscape(graph)
+    print(
+        f"Torso Decompositions: {args.instance}, n = {graph.n} kulme, {land['edges']:,} brinjë, "
+        f"shkalla max {land['max_degree']}; renditje të mundshme {land['orders']}"
+    )
+    budget = args.evaluations or TORSO_BUDGET.get(args.instance, 1_000)
+    start = torso.min_degree_order(graph)
+    degrees = torso.out_degrees(graph, start)
+    points = torso.front_of(degrees)
+    print(
+        f"\nZgjidhja fillestare (min-degree): gjerësia e tërë renditjes {max(degrees)}, {len(points)} pika, "
+        f"hipervëllimi i 20 më të mirave {torso.score(graph, start):,}"
+    )
+    methods = list(torso_search.METHODS) if args.method == "all" else [args.method]
+    best = None
+    for key in methods:
+        run = torso_search.METHODS[key](graph, start, budget, args.seed)
+        print(
+            f"  {torso_search.METHOD_NAMES[key]:<20} hipervëllimi {run.best_score:>10,}  "
+            f"fitimi {run.best_score - run.start_score:>+7,}  vlerësime {run.evaluations:>6,}  "
+            f"pranuar {run.accepted:>6,}  koha {run.elapsed:.1f} s"
+        )
+        if best is None or run.best_score > best.best_score:
+            best = run
+    order = best.best_order if best else start
+    vectors = torso.submission(graph, order)
+    official = torso.evaluate_submission(graph, vectors)
+    print(f"\nPikat (gjerësia, t) e dorëzimit më të mirë ({len(vectors)} vektorë):")
+    print("  " + " ".join(str(torso.fitness(graph, v)) for v in vectors))
+    print(f"Pikët zyrtare (ESA): -{official:,}")
+    if args.submission:
+        text = json.dumps(torso.submission_json(args.instance, vectors))
+        Path(args.submission).write_text(text, encoding="utf-8")
+        print(f"Dorëzimi u ruajt në {args.submission}")
+    return 0
+
+
 def cmd_bench(args: argparse.Namespace) -> int:
     from . import experiments
 
@@ -237,6 +281,25 @@ def build_parser() -> argparse.ArgumentParser:
         "--node-limit", type=_positive, default=2_000_000, help="kufiri i nyjeve (default: %(default)s)"
     )
     p.set_defaults(func=cmd_killer)
+
+    p = sub.add_parser("torso", help="Problemi 4: Torso Decompositions me kërkim lokal")
+    p.add_argument(
+        "--instance",
+        default="example",
+        help=f"grafi në data/torso ({', '.join(torso.INSTANCES)}) ose skedar .gr (default: example)",
+    )
+    p.add_argument(
+        "--method",
+        choices=[*torso_search.METHODS, "all"],
+        default="all",
+        help="metaheuristika (default: all)",
+    )
+    p.add_argument(
+        "--evaluations", type=_positive, help="vlerësime për metodë (default: 200/2000/400/100 sipas grafit)"
+    )
+    p.add_argument("--seed", type=int, default=1, help="seed (default: 1)")
+    p.add_argument("--submission", help="ruaj dorëzimin në formatin JSON të ESA në këtë skedar")
+    p.set_defaults(func=cmd_torso)
 
     p = sub.add_parser("bench", help="ekzekuto eksperimentet -> results/")
     p.add_argument("--out", default=str(ROOT / "results"), help="dosja e tabelave (default: results)")
