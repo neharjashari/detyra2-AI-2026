@@ -168,24 +168,24 @@ def encode(inst: Instance) -> Encoding:
     tables = range(inst.tables)
 
     for g in guests:
-        cnf.add([var[g, t] for t in tables], "1. every guest has a table")
+        cnf.add([var[g, t] for t in tables], "1. çdo mysafir ka tavolinë")
         for t in tables:
             for u in range(t + 1, inst.tables):
-                cnf.add([-var[g, t], -var[g, u]], "2. at most one table per guest")
+                cnf.add([-var[g, t], -var[g, u]], "2. jo dy tavolina")
     for a, b in inst.apart:
         for t in tables:
-            cnf.add([-var[a, t], -var[b, t]], "3. forbidden pairs apart")
+            cnf.add([-var[a, t], -var[b, t]], "3. çiftet e ndaluara veç")
     for group in inst.together:
         for a, b in zip(group, group[1:], strict=False):
             for t in tables:
-                cnf.add([-var[a, t], var[b, t]], "4. groups together")
-                cnf.add([var[a, t], -var[b, t]], "4. groups together")
+                cnf.add([-var[a, t], var[b, t]], "4. grupet bashkë")
+                cnf.add([var[a, t], -var[b, t]], "4. grupet bashkë")
     limit = gender_limit(inst)
     for t in tables:
-        cnf.at_most([var[g, t] for g in guests], inst.seats, "5. at most seats per table")
+        cnf.at_most([var[g, t] for g in guests], inst.seats, "5. kapaciteti i tavolinës")
         for sex in ("m", "f"):
             same = [var[g, t] for g in guests if inst.gender[g] == sex]
-            cnf.at_most(same, limit, "6. gender difference")
+            cnf.at_most(same, limit, "6. gjinia")
     return Encoding(cnf, var)
 
 

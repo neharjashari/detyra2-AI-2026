@@ -37,10 +37,10 @@ def test_clause_counts_of_the_simple_constraints():
     inst = seating.generate_size("full")
     kinds = seating.encode(inst).cnf.kinds
 
-    assert kinds["1. every guest has a table"] == 100
-    assert kinds["2. at most one table per guest"] == 100 * 45
-    assert kinds["3. forbidden pairs apart"] == 150 * 10
-    assert kinds["4. groups together"] == sum(2 * 10 * (len(g) - 1) for g in inst.together)
+    assert kinds["1. çdo mysafir ka tavolinë"] == 100
+    assert kinds["2. jo dy tavolina"] == 100 * 45
+    assert kinds["3. çiftet e ndaluara veç"] == 150 * 10
+    assert kinds["4. grupet bashkë"] == sum(2 * 10 * (len(g) - 1) for g in inst.together)
 
 
 @pytest.mark.parametrize("size", ["tiny", "small", "medium"])

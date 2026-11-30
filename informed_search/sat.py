@@ -57,7 +57,7 @@ class CNF:
         self.add([-literals[n - 1], -s[n - 2][k - 1]], kind)
 
 
-def to_dimacs(cnf: CNF, comments: list[str] = ()) -> str:
+def to_dimacs(cnf: CNF, comments: tuple[str, ...] | list[str] = ()) -> str:
     lines = [f"c {line}" for line in comments]
     lines.append(f"p cnf {cnf.num_vars} {len(cnf.clauses)}")
     lines += [" ".join(map(str, clause)) + " 0" for clause in cnf.clauses]
@@ -198,12 +198,10 @@ def gsat(
     seed: int = 1,
     time_limit: float | None = None,
 ) -> SatResult:
-    """GSAT (Selman, Levesque, Mitchell 1992).
+    """GSAT (Selman, Levesque, Mitchell 1992): flip the variable with the best make - break.
 
-    Each step flips the variable with the best score = clauses it would satisfy
-    (make) minus clauses it would break; ties are broken at random and sideways
-    or worse moves are allowed. After max_flips it restarts from a new random
-    assignment. Scores are kept up to date after each flip instead of recomputed.
+    Ties are broken at random; sideways and worse steps are allowed. After max_flips it
+    restarts from a new random assignment. The scores are updated after each flip.
     """
     rng = random.Random(seed)
     timer = Timer(time_limit)
